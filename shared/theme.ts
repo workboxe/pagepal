@@ -1,37 +1,37 @@
 // Single source for colour and shape. The web theme CSS is generated from this file.
-// Sky blue (primary), tangerine (accent) and white. Use "info", a deeper sky, for coloured text on light surfaces.
+// Blue (primary), tangerine (accent) and white, matching the approved mockups.
 export const palette = {
   light: {
     background: "#F8FAFC",
     surface: "#FFFFFF",
-    muted: "#EEF2F7",
-    border: "#E2E8F0",
-    text: "#0F172A",
-    textMuted: "#5B6B82",
-    primary: "#0EA5E9",
+    muted: "#F1F5F9",
+    border: "#E1E7EF",
+    text: "#0F1729",
+    textMuted: "#65758B",
+    primary: "#2563EB",
     onPrimary: "#FFFFFF",
     accent: "#F97316",
     onAccent: "#FFFFFF",
-    success: "#15803D",
-    warning: "#A16207",
-    danger: "#B91C1C",
-    info: "#0369A1",
+    success: "#0C8D62",
+    warning: "#F59F0A",
+    danger: "#DC2828",
+    info: "#2563EB",
   },
   dark: {
-    background: "#0A101D",
-    surface: "#111A2C",
-    muted: "#1A253A",
-    border: "#26334B",
-    text: "#EEF2F8",
-    textMuted: "#9AA9C0",
-    primary: "#38BDF8",
-    onPrimary: "#082F49",
-    accent: "#FB923C",
-    onAccent: "#431407",
+    background: "#090E1A",
+    surface: "#0E1525",
+    muted: "#1D283A",
+    border: "#222F44",
+    text: "#F8FAFC",
+    textMuted: "#94A3B8",
+    primary: "#3C83F6",
+    onPrimary: "#0F1729",
+    accent: "#FA832E",
+    onAccent: "#0F1729",
     success: "#4ADE80",
     warning: "#FACC15",
-    danger: "#F87171",
-    info: "#38BDF8",
+    danger: "#D02F2F",
+    info: "#3C83F6",
   },
 };
 
@@ -40,7 +40,7 @@ export type Palette = (typeof palette)["light"];
 export const radius = { card: 24, inner: 16, area: 24, full: 999 };
 
 export const onboardingColors = [
-  { background: "#0EA5E9", text: "#FFFFFF" },
+  { background: "#2563EB", text: "#FFFFFF" },
   { background: "#F97316", text: "#FFFFFF" },
-  { background: "#0369A1", text: "#FFFFFF" },
+  { background: "#0F1729", text: "#FFFFFF" },
 ];

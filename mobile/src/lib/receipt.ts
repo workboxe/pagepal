@@ -8,7 +8,7 @@ const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeA
 export function receiptHtml(order: Order, shop: string, student: string) {
   const row = (label: string, value: string) => `<tr><td>${escape(label)}</td><td style="text-align:right">${escape(value)}</td></tr>`;
   return `<html><head><meta charset="utf-8"><style>
-    body { font-family: -apple-system, Roboto, sans-serif; padding: 40px; color: #0F172A; }
+    body { font-family: -apple-system, Roboto, sans-serif; padding: 40px; color: #0F1729; }
     table { width: 100%; border-collapse: collapse; margin-top: 24px; }
     td { padding: 10px 0; border-bottom: 1px solid #E2E8F0; }
   </style></head><body>
