@@ -37,4 +37,4 @@ If you change the name, logo or colours, run `npm start` in `mobile/` once and c
 
 ## Android test APK
 
-Run the **Android APK** workflow from the repository's Actions tab. The finished `.apk` appears under Releases. It works without a computer running, and is signed for testing only.
+Run the **Android APK** workflow from the repository's Actions tab. It first opens the app on a virtual phone, and the finished `.apk` appears under Releases only if that works. It works without a computer running, and is signed for testing only.

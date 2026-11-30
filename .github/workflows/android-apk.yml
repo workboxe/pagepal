@@ -1,16 +1,29 @@
 # Builds an installable test APK. Run it by hand from the Actions tab.
+# The release is published only after the app opens successfully on a virtual phone.
 name: Android APK
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    # "shrunk" only compares against code shrinking, so it may fail without stopping the release.
+    continue-on-error: ${{ matrix.name == 'shrunk' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The APK people install, for real phone processors.
+          - { name: phone, abis: "arm64-v8a,armeabi-v7a", shrink: false, launch: false }
+          # The same code built for the virtual phone, which has an Intel processor.
+          - { name: launch-test, abis: x86_64, shrink: false, launch: true }
+          - { name: shrunk, abis: x86_64, shrink: true, launch: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,15 +41,57 @@ jobs:
       - name: Create the Android project
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install
+      # Code shrinking is off while we check whether it causes the app to close on launch.
       - name: Build the APK
         working-directory: mobile/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        run: >
+          ./gradlew assembleRelease --no-daemon
+          -PreactNativeArchitectures=${{ matrix.abis }}
+          -Pandroid.enableMinifyInReleaseBuilds=${{ matrix.shrink }}
+      - name: Keep the APK
+        if: ${{ !matrix.launch }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-apk
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+      - name: Allow the virtual phone to use hardware speed
+        if: ${{ matrix.launch }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the app on a virtual phone
+        if: ${{ matrix.launch }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: bash scripts/android-launch-test.sh mobile/android/app/build/outputs/apk/release/app-release.apk
+      - name: Keep the launch report
+        if: ${{ always() && matrix.launch }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.name }}
+          path: launch-report
+          if-no-files-found: ignore
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: phone-apk
       # Signed with the shared debug key: fine for testing, not for the Play Store.
       - name: Publish as a test release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          cp mobile/android/app/build/outputs/apk/release/app-release.apk student-app.apk
+          cp app-release.apk student-app.apk
           tag="android-test-${{ github.run_number }}"
           gh release create "$tag" student-app.apk --prerelease --target "$GITHUB_SHA" \
             --title "Android test build ${{ github.run_number }}" --notes "Test build for Android phones."
