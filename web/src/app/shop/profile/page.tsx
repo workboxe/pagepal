@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MapPinIcon } from "@heroicons/react/24/outline";
-import { school } from "@shared/data";
+import { area } from "@shared/data";
 import { money } from "@shared/format";
 import { verification } from "@shared/labels";
 import { fromPrice } from "@shared/pricing";
@@ -57,9 +57,9 @@ export default function Profile() {
             </div>
           </Card>
           <Card title="Verification">
-            <Rows items={[["School", school.name], ["City", school.city], ["Status", <Status key="v" label={verification[shop.verification]} />]]} />
+            <Rows items={[["City", area.city], ["Status", <Status key="v" label={verification[shop.verification]} />]]} />
             <a className="btn btn-block mt-5" target="_blank" rel="noreferrer"
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.location}, ${school.name}`)}`}>Open in Maps</a>
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.location}, ${area.city}`)}`}>Open in Maps</a>
           </Card>
         </div>
       </div>

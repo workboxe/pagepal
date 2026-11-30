@@ -2,7 +2,7 @@ import * as Print from "expo-print";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { Alert, Pressable, View } from "react-native";
-import { StarIcon } from "react-native-heroicons/outline";
+import { ArrowDownTrayIcon, ChatBubbleLeftRightIcon, StarIcon } from "react-native-heroicons/outline";
 import { StarIcon as StarSolid } from "react-native-heroicons/solid";
 import QRCode from "react-native-qrcode-svg";
 import { dateTime, money } from "@shared/format";
@@ -25,7 +25,7 @@ export default function OrderDetail() {
   const { colors } = useTheme();
   const toast = useToast();
   const order = state.orders.find((o) => o.id === id && o.studentId === student.id);
-  if (!order) return <Screen back><Empty title="This order was not found" /></Screen>;
+  if (!order) return <Screen back center><Empty title="This order was not found" /></Screen>;
   const shop = state.shops.find((s) => s.id === order.shopId)!;
   const stuck = (order.status === "rejected" || order.status === "expired") && order.payment === "paid";
   const when = (status: string) => [...order.events].reverse().find((e) => e.status === status)?.at;
@@ -51,13 +51,13 @@ export default function OrderDetail() {
         </View>
       )}
 
-      <Card>
-        <Status size={20} label={orderStatus[order.status]} />
+      <Card style={{ alignItems: "stretch" }}>
+        <View style={{ alignItems: "center" }}><Status size={20} label={orderStatus[order.status]} /></View>
         {order.status === "submitted" && order.acceptBy && (
-          <Row style={{ justifyContent: "space-between" }}><Txt muted>Time left for the shop to accept</Txt><Countdown until={order.acceptBy} size={20} /></Row>
+          <View style={{ alignItems: "center", gap: 2 }}><Countdown until={order.acceptBy} size={30} /><Txt size={13} muted>Time left for the shop to accept</Txt></View>
         )}
-        {order.status === "submitted" && !order.acceptBy && <Txt muted>The shop is closed. Your order waits until it opens.</Txt>}
-        {!!order.reason && <Txt muted>{order.reason}</Txt>}
+        {order.status === "submitted" && !order.acceptBy && <Txt muted center>The shop is closed. Your order waits until it opens.</Txt>}
+        {!!order.reason && <Txt muted center>{order.reason}</Txt>}
         {["submitted", "accepted", "printing", "ready"].includes(order.status) && <ProgressBar value={progress[order.status]} />}
         {order.status === "awaiting_payment" && <Button label="Pay now" variant="accent" onPress={() => router.push(`/pay/${order.id}`)} />}
       </Card>
@@ -76,14 +76,20 @@ export default function OrderDetail() {
       {stuck && <Reassign order={order} />}
 
       <Section title="Progress">
-        <Card>
-          {timeline.map((step) => {
+        <Card style={{ gap: 0 }}>
+          {timeline.map((step, index) => {
             const at = when(step);
+            const lastStep = index === timeline.length - 1;
             return (
-              <Row key={step}>
-                <View style={{ width: 12, height: 12, borderRadius: radius.full, backgroundColor: at ? colors.primary : colors.border }} />
-                <Txt weight={at ? "semibold" : "regular"} muted={!at} style={{ flex: 1 }}>{orderStatus[step].text}</Txt>
-                {!!at && <Txt size={13} muted>{dateTime(at)}</Txt>}
+              <Row key={step} gap={14} style={{ alignItems: "stretch" }}>
+                <View style={{ alignItems: "center", width: 12 }}>
+                  <View style={{ width: 12, height: 12, marginTop: 5, borderRadius: radius.full, backgroundColor: at ? colors.primary : colors.border }} />
+                  {!lastStep && <View style={{ flex: 1, width: 2, marginVertical: 3, backgroundColor: at ? colors.primary : colors.border }} />}
+                </View>
+                <Row style={{ flex: 1, justifyContent: "space-between", alignItems: "flex-start", paddingBottom: lastStep ? 0 : 20 }}>
+                  <Txt weight={at ? "semibold" : "regular"} muted={!at}>{orderStatus[step].text}</Txt>
+                  {!!at && <Txt size={13} muted>{dateTime(at)}</Txt>}
+                </Row>
               </Row>
             );
           })}
@@ -125,8 +131,11 @@ export default function OrderDetail() {
       )}
 
       <View style={{ gap: 10 }}>
-        {order.payment === "paid" && <Button label="Share receipt" variant="outline" onPress={receipt} />}
-        <Button label="Report a problem" variant="outline" onPress={() => router.push({ pathname: "/support/new", params: { orderId: order.id } })} />
+        <Row gap={10}>
+          {order.payment === "paid" && <Button label="Receipt" variant="outline" style={{ flex: 1 }} onPress={receipt} icon={(c) => <ArrowDownTrayIcon size={18} color={c} />} />}
+          <Button label="Get help" variant="outline" style={{ flex: 1 }} icon={(c) => <ChatBubbleLeftRightIcon size={18} color={c} />}
+            onPress={() => router.push({ pathname: "/support/new", params: { orderId: order.id } })} />
+        </Row>
         {canMove(order, "cancelled", "student") && order.status !== "awaiting_payment" && <Button label="Cancel order" variant="danger" onPress={cancel} />}
       </View>
 

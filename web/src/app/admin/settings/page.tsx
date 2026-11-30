@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { brand, school } from "@shared/data";
+import { brand } from "@shared/data";
 import { useAdmin } from "@/components/admin";
 import { AppearanceCard } from "@/components/appearance";
 import { useStore } from "@/components/providers";
@@ -46,7 +46,7 @@ export default function Settings() {
             </Card>
           </form>
         )}
-        <Card title="About"><Rows items={[["Product", brand.name], ["School", school.name], ["Support", brand.supportEmail], ["Currency", brand.currency], ["Time zone", brand.timezone]]} /></Card>
+        <Card title="About"><Rows items={[["Product", brand.name], ["Support", brand.supportEmail], ["Currency", brand.currency], ["Time zone", brand.timezone]]} /></Card>
         <Card title="Demo data">
           <div className="flex flex-wrap gap-3">
             <button className="btn btn-error btn-outline" onClick={() => setResetting(true)}>Reset demo data</button>

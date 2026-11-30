@@ -8,6 +8,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { LiveNotices } from "@/components/live-notices";
 import { ToastProvider } from "@/components/ui";
 import { StoreProvider, useStore } from "@/store";
 import { ThemeProvider, useTheme } from "@/theme";
@@ -45,6 +46,7 @@ function Navigation() {
           <Stack.Screen name="help" />
         </Stack.Protected>
       </Stack>
+      {signedIn && <LiveNotices key={state.session!.userId} />}
     </>
   );
 }

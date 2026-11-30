@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
 import { demo } from "@shared/data";
+import { AuthHeading } from "@/components/auth";
 import { Button, Input, Screen, Txt, useToast } from "@/components/ui";
 import { useStore } from "@/store";
 import { useTheme } from "@/theme";
@@ -21,20 +21,13 @@ export default function Verify() {
   };
 
   return (
-    <Screen back>
-      <View style={{ paddingTop: 16, gap: 32 }}>
-        <View style={{ gap: 10 }}>
-          <Txt size={32} weight="bold">Enter your code</Txt>
-          <Txt muted>Sent to {email}. The demo code is filled in for you.</Txt>
-        </View>
-        <View style={{ gap: 16 }}>
-          <Input value={code} onChangeText={(v) => { setCode(v.replace(/\D/g, "")); setError(""); }} keyboardType="number-pad"
-            maxLength={6} textContentType="oneTimeCode" style={{ textAlign: "center", fontSize: 26, letterSpacing: 10, minHeight: 64 }} />
-          {!!error && <Txt size={14} color={colors.danger}>{error}</Txt>}
-          <Button label="Verify and continue" onPress={verify} disabled={code.length !== 6} />
-          <Button label="Resend code" variant="ghost" onPress={() => { setCode(demo.otp); toast("A new code is on its way"); }} />
-        </View>
-      </View>
+    <Screen back center>
+      <AuthHeading title="Enter your code" detail={`Sent to ${email}. The demo code is filled in.`} />
+      <Input accessibilityLabel="One time code" value={code} onChangeText={(v) => { setCode(v.replace(/\D/g, "")); setError(""); }} keyboardType="number-pad"
+        maxLength={6} textContentType="oneTimeCode" style={{ textAlign: "center", fontSize: 24, letterSpacing: 8, minHeight: 64 }} />
+      {!!error && <Txt size={14} center color={colors.danger}>{error}</Txt>}
+      <Button label="Verify and continue" onPress={verify} disabled={code.length !== 6} />
+      <Button label="Resend code" variant="ghost" onPress={() => { setCode(demo.otp); toast("A new code is on its way"); }} />
     </Screen>
   );
 }

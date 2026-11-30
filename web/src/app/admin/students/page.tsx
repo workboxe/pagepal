@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { date } from "@shared/format";
 import { useStore } from "@/components/providers";
-import { DataTable, PageHeader, Stats, Status } from "@/components/ui";
+import { DataTable, FilterBar, PageHeader, Stats, Status } from "@/components/ui";
 
 export default function Students() {
   const { state } = useStore();
@@ -18,7 +18,7 @@ export default function Students() {
         { label: "Active", value: state.students.filter((s) => s.status === "active").length },
         { label: "Joined this week", value: state.students.filter((s) => s.joinedAt > now - 7 * 86_400_000).length },
       ]} />
-      <input type="search" className="input max-w-sm" placeholder="Search students" aria-label="Search students" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <FilterBar query={query} onQuery={setQuery} placeholder="Search students" results={rows.length} noun="student" onReset={() => setQuery("")} />
       <DataTable rows={rows} href={(s) => `/admin/students/${s.id}`} empty="No students match" columns={[
         { head: "Student", cell: (s) => <><p className="font-semibold">{s.name}</p><p className="text-sm text-muted">{s.email}</p></> },
         { head: "Username", cell: (s) => `@${s.username}` },

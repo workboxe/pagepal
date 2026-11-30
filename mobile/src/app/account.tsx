@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { school } from "@shared/data";
 import { Button, Card, Detail, Input, Screen, useToast } from "@/components/ui";
 import { useStore, useStudent } from "@/store";
 
@@ -24,7 +23,7 @@ export default function Account() {
       <Input label="Username, used at pickup" autoCapitalize="none" value={form.username} onChangeText={(v) => setForm({ ...form, username: v })} />
       <Input label="Matric number" value={form.matric} onChangeText={(matric) => setForm({ ...form, matric })} />
       <Input label="Phone" keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} />
-      <Card><Detail label="Email" value={student.email} /><Detail label="School" value={school.short} /></Card>
+      <Card><Detail label="Email" value={student.email} /></Card>
     </Screen>
   );
 }

@@ -43,9 +43,9 @@ export default function Upload() {
   };
 
   return (
-    <Screen title="New print" footer={files.length ? <Button label="Continue to print settings" variant="accent" onPress={() => router.push("/print/settings")} /> : undefined}>
+    <Screen title="New print" center={!files.length} footer={files.length ? <Button label="Continue to print settings" variant="accent" onPress={() => router.push("/print/settings")} /> : undefined}>
       <Pressable accessibilityRole="button" onPress={pick}
-        style={({ pressed }) => ({ alignItems: "center", gap: 16, padding: 32, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 })}>
+        style={({ pressed }) => ({ alignItems: "center", gap: 16, paddingHorizontal: 32, paddingVertical: files.length ? 24 : 48, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 })}>
         {files.length ? <PlusIcon size={28} color={colors.primary} /> : <Illustration name="upload" />}
         <Txt size={17} weight="semibold" center>{files.length ? "Add another file" : "Choose files"}</Txt>
         <Txt size={13} muted center>PDF, Word, PowerPoint or images, up to {state.config.maxUploadMb} MB</Txt>

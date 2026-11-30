@@ -9,6 +9,7 @@ import {
   UserIcon, UsersIcon,
 } from "@heroicons/react/24/outline";
 import { noticesFor } from "@shared/store";
+import { LiveNotice } from "@/components/notices";
 import type { AdminRole } from "@shared/types";
 import { useAdmin } from "@/components/admin";
 import { useStore } from "@/components/providers";
@@ -88,6 +89,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <Shell root="/admin" groups={groups} user={{ name: admin.name, detail: role }} search={<Search />}
       unread={noticesFor(state, "admin").filter((n) => !n.read).length} onSignOut={() => dispatch({ type: "signOut" })}>
+      <LiveNotice notices={noticesFor(state, "admin")} href="/admin/notifications" />
       {state.config.maintenance && <div role="status" className="inner bg-warning/15 px-5 py-3 text-sm font-medium">Maintenance mode is on. Students cannot place orders.</div>}
       {allowed(section) ? children : <div className="surface"><Empty title="Your role does not include this page" art="wait" /></div>}
     </Shell>

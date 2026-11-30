@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeftIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { AdjustmentsHorizontalIcon, ArrowLeftIcon, MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { plural } from "@shared/format";
 import type { Tone } from "@shared/labels";
 import { brand } from "@shared/data";
 import { Illustration, type Art } from "./illustration";
@@ -99,7 +100,27 @@ export function DataTable<T extends { id: string }>({ rows, columns, href, empty
   if (!rows.length) return <div className="surface"><Empty title={empty} /></div>;
   return (
     <div className="surface overflow-hidden">
-      <div className="overflow-x-auto">
+      {/* Phones get one stacked entry per row, so nothing scrolls sideways. */}
+      <ul className="divide-y divide-base-300 md:hidden">
+        {rows.slice(current * pageSize, (current + 1) * pageSize).map((row) => {
+          const [first, ...rest] = columns;
+          const body = (
+            <>
+              <div className="font-semibold">{first.cell(row)}</div>
+              <dl className="mt-3 space-y-2 text-sm">
+                {rest.map((c) => (
+                  <div key={c.head} className="flex items-start justify-between gap-4">
+                    <dt className="text-muted">{c.head}</dt>
+                    <dd className="min-w-0 text-right break-words">{c.cell(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          );
+          return <li key={row.id}>{href ? <Link href={href(row)} className="block p-5">{body}</Link> : <div className="p-5">{body}</div>}</li>;
+        })}
+      </ul>
+      <div className="hidden overflow-x-auto md:block">
         <table className="table">
           <thead>
             <tr>
@@ -142,6 +163,45 @@ export function Tabs<T extends string>({ value, onChange, items }: {
           {item.count !== undefined && <span className="tabular-nums opacity-70">{item.count}</span>}
         </button>
       ))}
+    </div>
+  );
+}
+
+// Search on the left, one Filters button on the right, and a line saying what is showing.
+export function FilterBar({ query, onQuery, placeholder, results, noun, active = 0, onReset, children }: {
+  query?: string; onQuery?: (value: string) => void; placeholder?: string; results: number; noun: string;
+  active?: number; onReset?: () => void; children?: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const changed = active > 0 || !!query;
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        {onQuery && (
+          <label className="input min-w-0 flex-1 sm:max-w-md">
+            <MagnifyingGlassIcon className="size-5 shrink-0 text-muted" />
+            <input type="search" placeholder={placeholder} aria-label={placeholder} value={query} onChange={(e) => onQuery(e.target.value)} />
+          </label>
+        )}
+        {children && (
+          <button className={`btn shrink-0 ${active ? "btn-primary" : ""} ${onQuery ? "ml-auto" : ""}`} onClick={() => setOpen(true)}>
+            <AdjustmentsHorizontalIcon className="size-5" />
+            <span className="max-sm:sr-only">Filters</span>
+            {!!active && <span className="tabular-nums">{active}</span>}
+          </button>
+        )}
+      </div>
+      <div className="flex min-h-8 items-center justify-between gap-3 px-1 text-sm text-muted">
+        <span>{plural(results, noun)}</span>
+        {changed && onReset && <button className="btn btn-ghost btn-sm text-primary" onClick={onReset}>Clear all</button>}
+      </div>
+      <Modal open={open} title="Filters" onClose={() => setOpen(false)}>
+        <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+        <div className="flex gap-3">
+          <button className="btn flex-1" onClick={onReset}>Reset</button>
+          <button className="btn btn-primary flex-1" onClick={() => setOpen(false)}>Show results</button>
+        </div>
+      </Modal>
     </div>
   );
 }

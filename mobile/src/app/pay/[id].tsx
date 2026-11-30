@@ -4,7 +4,7 @@ import { ActivityIndicator, View } from "react-native";
 import { money } from "@shared/format";
 import type { PayMethod } from "@shared/types";
 import { Empty } from "@/components/blocks";
-import { Button, Card, Chips, Detail, Screen, Txt, useToast } from "@/components/ui";
+import { Button, Card, Detail, Screen, Segmented, Txt, useToast } from "@/components/ui";
 import { useStore, useStudent } from "@/store";
 import { useTheme } from "@/theme";
 
@@ -20,7 +20,7 @@ export default function Pay() {
   if (!order) return <Screen back><Empty title="This order was not found" /></Screen>;
   if (order.status !== "awaiting_payment")
     return (
-      <Screen back>
+      <Screen back center>
         <Empty title="This order is already paid" art="done">
           <Button label="Track order" onPress={() => router.replace(`/order/${order.id}`)} />
         </Empty>
@@ -39,12 +39,12 @@ export default function Pay() {
   };
 
   return (
-    <Screen back title="Payment">
+    <Screen back title="Payment" center>
       <View style={{ alignItems: "center", paddingVertical: 16 }}>
         <Txt size={44} weight="bold">{money(order.quote.total)}</Txt>
-        <Txt muted>{order.code}</Txt>
+        <Txt muted>Order {order.code}</Txt>
       </View>
-      <Chips label="Pay with" value={method} onChange={setMethod} options={[["wallet", "Wallet"], ["gateway", "Card or transfer"]]} />
+      <Segmented value={method} onChange={setMethod} options={[["wallet", "Wallet"], ["gateway", "Card or transfer"]]} />
       {busy ? <ActivityIndicator size="large" color={colors.primary} /> : method === "wallet" ? (
         <Card>
           <Detail label="Wallet balance" value={wallet ? money(balance) : "Not set up"} />

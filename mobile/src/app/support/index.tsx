@@ -11,7 +11,7 @@ export default function Support() {
   const { student } = useStudent();
   const cases = state.cases.filter((c) => c.requesterId === student.id);
   return (
-    <Screen back title="Support" footer={<Button label="New case" onPress={() => router.push("/support/new")} />}>
+    <Screen back title="Support" center={!cases.length} footer={<Button label="New case" onPress={() => router.push("/support/new")} />}>
       {cases.map((c) => (
         <Card key={c.id} onPress={() => router.push(`/support/${c.id}`)}>
           <Row style={{ justifyContent: "space-between" }}><Status label={caseStatus[c.status]} /><Txt size={13} muted>{ago(c.createdAt)}</Txt></Row>

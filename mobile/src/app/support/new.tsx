@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { supportCategories } from "@shared/labels";
-import { Button, Chips, Input, Screen, useToast } from "@/components/ui";
+import { documentName } from "@/components/blocks";
+import { Button, Group, Input, Screen, Select, useToast } from "@/components/ui";
 import { useStore, useStudent } from "@/store";
 
 export default function NewCase() {
@@ -22,8 +23,10 @@ export default function NewCase() {
         router.dismissTo("/support");
       }} />
     }>
-      <Chips label="What is it about" value={category} onChange={setCategory} options={supportCategories.map((c) => [c, c] as const)} />
-      <Chips label="Related order" value={order} onChange={setOrder} options={[["", "None"], ...orders.slice(0, 6).map((o) => [o.id, o.code] as const)]} />
+      <Group>
+        <Select label="Topic" value={category} onChange={setCategory} options={supportCategories.map((c) => [c, c] as const)} />
+        <Select label="Order" value={order} onChange={setOrder} options={[["", "None"], ...orders.map((o) => [o.id, `${o.code}, ${documentName(o)}`] as const)]} />
+      </Group>
       <Input label="Subject" value={subject} onChangeText={setSubject} />
       <Input label="What happened" multiline value={text} onChangeText={setText} />
     </Screen>

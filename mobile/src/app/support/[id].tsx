@@ -1,11 +1,12 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
+import { PaperAirplaneIcon } from "react-native-heroicons/outline";
 import { dateTime } from "@shared/format";
 import { caseStatus, priority } from "@shared/labels";
 import { radius } from "@shared/theme";
 import { Empty } from "@/components/blocks";
-import { Button, Input, Screen, Status, Txt } from "@/components/ui";
+import { Input, Row, Screen, Status, Txt } from "@/components/ui";
 import { useStore, useStudent } from "@/store";
 import { useTheme } from "@/theme";
 
@@ -19,16 +20,18 @@ export default function Case() {
   if (!item) return <Screen back><Empty title="This case was not found" /></Screen>;
   return (
     <Screen back title={item.code} footer={item.status === "closed" ? undefined : (
-      <>
-        <Input placeholder="Write a reply" value={text} onChangeText={setText} />
-        <Button label="Send" disabled={!text.trim()} onPress={() => {
+      <Row gap={10}>
+        <View style={{ flex: 1 }}><Input accessibilityLabel="Reply" placeholder="Write a reply" value={text} onChangeText={setText} /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Send reply" disabled={!text.trim()} onPress={() => {
           dispatch({ type: "replyCase", caseId: item.id, author: student.name, role: "student", text: text.trim() });
           setText("");
-        }} />
-      </>
+        }} style={{ width: 54, height: 54, borderRadius: radius.full, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", opacity: text.trim() ? 1 : 0.45 }}>
+          <PaperAirplaneIcon size={22} color={colors.onPrimary} />
+        </Pressable>
+      </Row>
     )}>
-      <View style={{ gap: 6 }}>
-        <Txt size={20} weight="bold">{item.subject}</Txt>
+      <View style={{ gap: 6, alignItems: "center" }}>
+        <Txt size={20} weight="bold" center>{item.subject}</Txt>
         <Status label={caseStatus[item.status]} />
         <Txt size={13} muted>First response within {priority[item.priority].response}</Txt>
       </View>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { dateTime } from "@shared/format";
 import { useStore } from "@/components/providers";
-import { DataTable, PageHeader } from "@/components/ui";
+import { DataTable, FilterBar, PageHeader } from "@/components/ui";
 
 export default function Audit() {
   const { state } = useStore();
@@ -12,7 +12,7 @@ export default function Audit() {
   return (
     <>
       <PageHeader title="Audit log" />
-      <input type="search" className="input max-w-sm" placeholder="Search the log" aria-label="Search the log" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <FilterBar query={query} onQuery={setQuery} placeholder="Search the log" results={rows.length} noun="entry" onReset={() => setQuery("")} />
       <DataTable key={query} rows={rows} empty="No entries" pageSize={15} columns={[
         { head: "When", cell: (a) => <span className="whitespace-nowrap">{dateTime(a.at)}</span> },
         { head: "Who", cell: (a) => a.actor },

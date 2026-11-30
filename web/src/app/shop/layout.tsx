@@ -10,6 +10,7 @@ import {
 import { intake, staffRole } from "@shared/labels";
 import type { Area } from "@shared/orders";
 import { noticesFor } from "@shared/store";
+import { LiveNotice } from "@/components/notices";
 import { useStore } from "@/components/providers";
 import { SearchBox, Shell, type NavGroup } from "@/components/shell";
 import { useShop } from "@/components/shop";
@@ -82,6 +83,7 @@ function Frame({ children }: { children: React.ReactNode }) {
             onChange={(e) => dispatch({ type: "updateShop", shopId: shop.id, patch: { intake: e.target.checked ? "accepting" : "paused" } })} />
         </label>
       )}>
+      <LiveNotice key={shop.id} notices={noticesFor(state, "shop", shop.id)} href="/shop/notifications" />
       {state.config.bannerEnabled && <div role="status" className="inner bg-warning/15 px-5 py-3 text-sm font-medium">{state.config.bannerText}</div>}
       {shop.verification !== "approved" && !open ? <Pending />
         : need && !areas.includes(need) ? <div className="surface"><Empty title="Your role does not include this page" art="wait" /></div>

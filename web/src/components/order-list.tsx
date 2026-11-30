@@ -5,7 +5,7 @@ import { orderStatus } from "@shared/labels";
 import { studentById } from "@shared/store";
 import type { Order, OrderStatus } from "@shared/types";
 import { useStore } from "./providers";
-import { DataTable, type Column } from "./ui";
+import { DataTable, Field, FilterBar, type Column } from "./ui";
 
 const sorts = {
   newest: (a: Order, b: Order) => b.createdAt - a.createdAt,
@@ -33,33 +33,41 @@ export function OrderList({ orders, columns, href, statuses, initialQuery = "", 
       .some((v) => v.toLowerCase().includes(query)))
     .sort(sorts[filter.sort]);
 
+  const active = [filter.status, filter.color, filter.days !== initial.days, filter.sort !== initial.sort].filter(Boolean).length;
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
-        <input type="search" className="input" placeholder="Search" aria-label="Search orders" value={filter.query} onChange={(e) => set({ query: e.target.value })} />
-        <select className="select" aria-label="Status" value={filter.status} onChange={(e) => set({ status: e.target.value })}>
-          <option value="">All statuses</option>
-          {statuses.map((s) => <option key={s} value={s}>{orderStatus[s].text}</option>)}
-        </select>
-        <select className="select" aria-label="Colour" value={filter.color} onChange={(e) => set({ color: e.target.value })}>
-          <option value="">All print types</option>
-          <option value="bw">Black and white</option>
-          <option value="colour">Colour</option>
-        </select>
-        <select className="select" aria-label="Period" value={filter.days} onChange={(e) => set({ days: Number(e.target.value) })}>
-          <option value={0}>All time</option>
-          <option value={1}>Last 24 hours</option>
-          <option value={7}>Last 7 days</option>
-          <option value={30}>Last 30 days</option>
-        </select>
-        <select className="select" aria-label="Sort" value={filter.sort} onChange={(e) => set({ sort: e.target.value as keyof typeof sorts })}>
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
-          <option value="high">Highest amount</option>
-          <option value="low">Lowest amount</option>
-        </select>
-        <button className="btn" onClick={() => setFilter({ ...initial, query: "" })}>Reset</button>
-      </div>
+      <FilterBar query={filter.query} onQuery={(query) => set({ query })} placeholder="Search by order, student or file"
+        results={rows.length} noun="order" active={active} onReset={() => setFilter({ ...initial, query: "" })}>
+        <Field label="Status">
+          <select className="select" value={filter.status} onChange={(e) => set({ status: e.target.value })}>
+            <option value="">All statuses</option>
+            {statuses.map((s) => <option key={s} value={s}>{orderStatus[s].text}</option>)}
+          </select>
+        </Field>
+        <Field label="Print type">
+          <select className="select" value={filter.color} onChange={(e) => set({ color: e.target.value })}>
+            <option value="">All print types</option>
+            <option value="bw">Black and white</option>
+            <option value="colour">Colour</option>
+          </select>
+        </Field>
+        <Field label="Period">
+          <select className="select" value={filter.days} onChange={(e) => set({ days: Number(e.target.value) })}>
+            <option value={0}>All time</option>
+            <option value={1}>Last 24 hours</option>
+            <option value={7}>Last 7 days</option>
+            <option value={30}>Last 30 days</option>
+          </select>
+        </Field>
+        <Field label="Sort by">
+          <select className="select" value={filter.sort} onChange={(e) => set({ sort: e.target.value as keyof typeof sorts })}>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="high">Highest amount</option>
+            <option value="low">Lowest amount</option>
+          </select>
+        </Field>
+      </FilterBar>
       <DataTable rows={rows} columns={columns} href={href} empty="No orders match" />
     </div>
   );

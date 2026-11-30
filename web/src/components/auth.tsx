@@ -3,21 +3,18 @@
 import { useState } from "react";
 import { brand, demo } from "@shared/data";
 import { Field, Logo } from "./ui";
-import { Illustration } from "./illustration";
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-dvh bg-base-100 lg:grid-cols-2">
-      <aside className="hidden flex-col bg-primary p-14 text-primary-content lg:flex">
-        <div className="my-auto space-y-8">
-          <Illustration name="print" size={144} inverted />
-          <p className="max-w-md text-5xl font-semibold leading-tight tracking-tight">{brand.tagline}</p>
-        </div>
-        <p className="text-sm opacity-80">{brand.supportEmail}</p>
+      <aside className="relative hidden flex-col items-center justify-center gap-5 bg-primary p-14 text-center text-primary-content lg:flex">
+        <p className="max-w-md text-balance text-5xl font-semibold leading-tight tracking-tight">{brand.tagline}</p>
+        <p className="max-w-sm text-balance opacity-80">{brand.description}</p>
+        <p className="absolute inset-x-0 bottom-10 text-sm opacity-80">{brand.supportEmail}</p>
       </aside>
       <main className="flex flex-col items-center justify-center px-6 py-14">
-        <div className="w-full max-w-sm space-y-8">
-          <Logo size={44} />
+        <div className="w-full max-w-sm space-y-8 [&_h1]:text-center">
+          <div className="flex justify-center"><Logo size={44} /></div>
           {children}
         </div>
       </main>
@@ -35,7 +32,7 @@ export function OtpStep({ email, onVerify, onBack }: { email: string; onVerify: 
       if (code !== demo.otp) return setError(`That code is not right. The demo code is ${demo.otp}.`);
       onVerify();
     }}>
-      <div className="space-y-2">
+      <div className="space-y-2 text-center">
         <h1 className="text-2xl font-semibold">Enter your code</h1>
         <p className="text-muted">Sent to {email}. The demo code is filled in for you.</p>
       </div>

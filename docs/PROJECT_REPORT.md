@@ -4,7 +4,7 @@ Written 30 November 2026. Read this first to understand what is being built. The
 
 ## 1. In one minute
 
-A campus print-ordering product for **FUTO**. A student sends a file from their phone, sets how it should print, picks a shop, pays and collects it without queueing. Shops run their orders on the web. Our team runs the platform from an admin portal.
+A campus print-ordering product, piloting at one school. A student sends a file from their phone, sets how it should print, picks a shop, pays and collects it without queueing. Shops run their orders on the web. Our team runs the platform from an admin portal.
 
 **What exists now:** the complete frontend, working on demo data saved on the device.
 **What does not exist yet:** backend, real sign-in, real payments, file upload to a server, push notifications.
@@ -20,11 +20,12 @@ A campus print-ordering product for **FUTO**. A student sends a file from their 
 
 | Topic | Decision | Who decided |
 |---|---|---|
-| School | One school, FUTO. No campus selection anywhere | You |
+| School | One school, no campus selection and no school name shown in the apps | You |
 | Backend (later) | Supabase with Edge Functions | You |
 | Sign-in | Email one-time code. Sign up asks for name and email | You |
 | Look | Flat, Heroicons, DaisyUI on web, no shadcn, no gradients, no badges, no emojis, no em dashes | You |
 | Shape | Buttons and inputs fully rounded, multi-line fields softly rounded, cards 24px | You |
+| Layout | Intro, sign-in and hero content centred. Search with a single filter button, choices in a sheet or dialog | You, 30 November |
 | Theme | Follows the device until the user picks Light or Dark in settings | You |
 | App details | Declared once in `shared/data.ts` | You |
 | Fees | ₦100 first document, ₦50 each one after, no commission on shops | PRD for documents 1 to 3; the 4th onward is my assumption, please confirm |
@@ -106,7 +107,7 @@ upload → settings → choose shop → review → pay
 
 | Screen | What it does |
 |---|---|
-| Onboarding | Three slides, each with its own background |
+| Onboarding | Three centred slides, each with its own background and a small flat preview |
 | Sign in, sign up, code | Email one-time code |
 | Home | Upload, wallet balance, live orders, weekly numbers, nearby shops, one labelled sponsored item |
 | Orders | Active and history |
@@ -163,9 +164,21 @@ Price comparison, directions, home activity numbers, campus representatives, del
 ### Not fully done
 - **Illustrations:** screens use icon placeholders. Lottie support is wired in both apps; the animation files still need to be chosen and added to `components/animations.ts`.
 - **Admin settings** are saved, but only the banner, maintenance mode, upload limit, retention note and acceptance time change behaviour. Force update and minimum version are display only.
-- **Notification switches** save a preference but there are no real notifications to filter.
+- **Notifications** appear live inside the open app or portal (a banner and an unread count). There are no push, email or SMS messages. On the student app only the "Order updates" switch changes anything.
 - **Page counts** are typed by the student. The real count must come from the server.
 - **Document preview** in the shop portal is a sample drawing; no file leaves the phone.
+
+### PRD and mockup items not built yet
+Checked against the PRD and the mockup notes on 30 November.
+
+| Area | Missing |
+|---|---|
+| Student | Document preview, upload progress and retry, offline notice, written review, activity charts on home |
+| Orders | Quality check step, pickup reminder, scheduled orders and shop recommendations (both PRD "P1") |
+| Support | Photo or file evidence, reopen or appeal, reprint and partial refund outcomes |
+| Shop portal | Logo and photo upload, real document preview, capacity setting, custom date range, completion time and repeat customer figures |
+| Admin | Edit or flag a shop, custom date ranges, scheduled announcements, retention and support response reports, expense and budget records |
+| Needs the backend | Real sign-in, payments, file storage, page counting, push, reconciliation with a provider, technical monitoring |
 
 ## 10. The wallet idea (Squad virtual accounts)
 
@@ -205,7 +218,8 @@ Sources: [Squad virtual account API](https://docs.squadco.com/Virtual-accounts/a
 | Shop pages at phone width | One overflow found on Pickup, fixed and checked again |
 | Dark and light themes | Spot checked |
 | Mobile type check, `expo-doctor` (20/20), iOS and Android bundles | Passed |
-| **Mobile app on a real phone or simulator** | **Not yet tested** |
+| Mobile screens in a browser preview after the 30 November redesign | Main flow checked in dark theme |
+| **Mobile app on a real phone or simulator** | **Not confirmed here** |
 
 ## 13. Still to do
 

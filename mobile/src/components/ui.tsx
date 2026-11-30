@@ -1,12 +1,15 @@
 import { router } from "expo-router";
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { Children, createContext, useCallback, useContext, useRef, useState } from "react";
 import {
-  Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from "react-native";
-import { ArrowLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon } from "react-native-heroicons/outline";
+import {
+  AdjustmentsHorizontalIcon, ArrowLeftIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, MagnifyingGlassIcon, MinusIcon, PlusIcon, XMarkIcon,
+} from "react-native-heroicons/outline";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { brand } from "@shared/data";
+import { initials } from "@shared/format";
 import type { Tone } from "@shared/labels";
 import { radius } from "@shared/theme";
 import { useTheme } from "@/theme";
@@ -41,28 +44,34 @@ export function Status({ label, size = 13 }: { label: { text: string; tone: Tone
   return <Txt size={size} weight="semibold" color={tone(label.tone)}>{label.text}</Txt>;
 }
 
-export function Screen({ title, back, right, children, footer, scroll = true, top = true }: {
+export function Screen({ title, back, right, children, footer, center, top = true }: {
   title?: string; back?: boolean; right?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode;
-  scroll?: boolean; top?: boolean;
+  center?: boolean; top?: boolean;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const header = (title || back || right) && (
-    <View style={styles.header}>
-      {back && <IconButton label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/home"))}><ArrowLeftIcon size={22} color={colors.text} /></IconButton>}
-      <Txt size={back ? 19 : 26} weight="bold" style={{ flex: 1 }} numberOfLines={1}>{title}</Txt>
-      {right}
-    </View>
-  );
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/home"));
+  const backButton = <IconButton label="Back" onPress={goBack}><ArrowLeftIcon size={20} color={colors.text} /></IconButton>;
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ flex: 1, paddingTop: top ? insets.top : 0 }}>
-        {header}
-        {scroll ? (
-          <ScrollView contentContainerStyle={[styles.content, { paddingBottom: footer ? 24 : 32 + insets.bottom }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {children}
-          </ScrollView>
-        ) : <View style={[styles.content, { flex: 1 }]}>{children}</View>}
+        {back ? (
+          // Equal side slots keep the title in the true centre.
+          <View style={styles.header}>
+            <View style={styles.headerSide}>{backButton}</View>
+            <Txt size={17} weight="semibold" center style={{ flex: 1 }} numberOfLines={1}>{title}</Txt>
+            <View style={[styles.headerSide, { alignItems: "flex-end" }]}>{right}</View>
+          </View>
+        ) : (title || right) ? (
+          <View style={styles.header}>
+            <Txt size={26} weight="bold" style={{ flex: 1 }} numberOfLines={1}>{title}</Txt>
+            {right}
+          </View>
+        ) : null}
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.content, center && { flexGrow: 1, justifyContent: "center" }, { paddingBottom: footer ? 24 : 32 + (back ? insets.bottom : 0) }]}>
+          {children}
+        </ScrollView>
         {footer && (
           <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 16) }]}>{footer}</View>
         )}
@@ -145,11 +154,12 @@ export function Detail({ label, value, strong }: { label: string; value: React.R
 }
 
 export function Section({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: React.ReactNode }) {
+  const { colors } = useTheme();
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 12 }}>
       <Row style={{ justifyContent: "space-between" }}>
         <Txt size={17} weight="semibold">{title}</Txt>
-        {action && onAction && <Pressable onPress={onAction} hitSlop={12} accessibilityRole="button"><Txt weight="semibold" size={14} color={undefined} muted>{action}</Txt></Pressable>}
+        {action && onAction && <Pressable onPress={onAction} hitSlop={12} accessibilityRole="button"><Txt weight="semibold" size={14} color={colors.primary}>{action}</Txt></Pressable>}
       </Row>
       {children}
     </View>
@@ -175,25 +185,148 @@ export function Menu({ items }: { items: { label: string; hint?: string; icon: R
   );
 }
 
-export function Chips<T extends string>({ value, options, onChange, label }: {
-  value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void; label?: string;
+type Option<T> = readonly [T, string];
+
+// Equal width choices in one track. Use for two to four short options.
+export function Segmented<T extends string>({ value, options, onChange, label }: {
+  value: T; options: readonly Option<T>[]; onChange: (value: T) => void; label?: string;
 }) {
   const { colors } = useTheme();
   return (
     <View style={{ gap: 10 }}>
       {label && <Txt size={14} weight="medium">{label}</Txt>}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+      <View style={[styles.track, { backgroundColor: colors.muted }]}>
         {options.map(([id, text]) => {
           const active = id === value;
           return (
             <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => onChange(id)}
-              style={[styles.chip, { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? colors.primary : colors.border }]}>
-              <Txt size={14} weight="semibold" color={active ? colors.onPrimary : colors.text}>{text}</Txt>
+              style={[styles.segment, active && { backgroundColor: colors.primary }]}>
+              <Txt size={14} weight="semibold" center numberOfLines={1} color={active ? colors.onPrimary : colors.textMuted}>{text}</Txt>
             </Pressable>
           );
         })}
       </View>
     </View>
+  );
+}
+
+// A vertical list with one tick. Used inside sheets.
+export function Options<T extends string>({ value, options, onChange }: {
+  value: T; options: readonly Option<T>[]; onChange: (value: T) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View>
+      {options.map(([id, text], index) => (
+        <Pressable key={id} accessibilityRole="radio" accessibilityState={{ checked: id === value }} onPress={() => onChange(id)}
+          style={({ pressed }) => [styles.menuRow, { borderTopWidth: index ? 1 : 0, borderTopColor: colors.border, opacity: pressed ? 0.6 : 1 }]}>
+          <Txt weight={id === value ? "semibold" : "regular"} style={{ flex: 1 }}>{text}</Txt>
+          <View style={{ width: 22 }}>{id === value && <CheckIcon size={22} color={colors.primary} strokeWidth={2.25} />}</View>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(3,7,18,0.55)" }}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
+        <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, 20) }]}>
+          <View style={[styles.header, { paddingTop: 20 }]}>
+            <View style={styles.headerSide} />
+            <Txt size={17} weight="semibold" center style={{ flex: 1 }}>{title}</Txt>
+            <View style={[styles.headerSide, { alignItems: "flex-end" }]}>
+              <IconButton label="Close" onPress={onClose}><XMarkIcon size={20} color={colors.text} /></IconButton>
+            </View>
+          </View>
+          <ScrollView bounces={false} contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 8, gap: 20 }}>{children}</ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+// A settings row that opens its choices in a sheet. Place inside <Group>.
+export function Select<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T; options: readonly Option<T>[]; onChange: (value: T) => void;
+}) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={({ pressed }) => [styles.menuRow, { opacity: pressed ? 0.6 : 1 }]}>
+        <Txt muted>{label}</Txt>
+        <Txt weight="semibold" numberOfLines={1} style={{ flex: 1, textAlign: "right" }}>{options.find(([id]) => id === value)?.[1]}</Txt>
+        <ChevronDownIcon size={18} color={colors.textMuted} />
+      </Pressable>
+      <Sheet open={open} title={label} onClose={() => setOpen(false)}>
+        <Options value={value} options={options} onChange={(next) => { onChange(next); setOpen(false); }} />
+      </Sheet>
+    </>
+  );
+}
+
+// One card with dividers between its rows.
+export function Group({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <Card style={{ paddingVertical: 4, gap: 0 }}>
+      {Children.toArray(children).map((child, index) => (
+        <View key={index} style={{ borderTopWidth: index ? 1 : 0, borderTopColor: colors.border }}>{child}</View>
+      ))}
+    </Card>
+  );
+}
+
+// Search field with an optional filter button beside it.
+export function SearchBar({ value, onChange, placeholder, onFilter, filtered }: {
+  value: string; onChange: (value: string) => void; placeholder: string; onFilter?: () => void; filtered?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Row gap={10}>
+      <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <MagnifyingGlassIcon size={20} color={colors.textMuted} />
+        <TextInput accessibilityLabel={placeholder} placeholder={placeholder} placeholderTextColor={colors.textMuted} value={value} onChangeText={onChange}
+          autoCorrect={false} returnKeyType="search" style={[styles.searchInput, { color: colors.text }]} />
+        {!!value && <Pressable onPress={() => onChange("")} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search"><XMarkIcon size={18} color={colors.textMuted} /></Pressable>}
+      </View>
+      {onFilter && (
+        <Pressable accessibilityRole="button" accessibilityLabel={filtered ? "Filters, changed" : "Filters"} onPress={onFilter}
+          style={({ pressed }) => [styles.filter, { backgroundColor: filtered ? colors.primary : colors.surface, borderColor: filtered ? colors.primary : colors.border, opacity: pressed ? 0.6 : 1 }]}>
+          <AdjustmentsHorizontalIcon size={22} color={filtered ? colors.onPrimary : colors.text} />
+        </Pressable>
+      )}
+    </Row>
+  );
+}
+
+export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ width: size, height: size, borderRadius: radius.full, backgroundColor: colors.muted, alignItems: "center", justifyContent: "center" }}>
+      <Txt size={Math.round(size * 0.34)} weight="bold" color={colors.primary}>{initials(name)}</Txt>
+    </View>
+  );
+}
+
+// Equal columns of centred figures.
+export function Stats({ items }: { items: { label: string; value: string; tone?: string; onPress?: () => void }[] }) {
+  const { colors } = useTheme();
+  return (
+    <Card style={{ flexDirection: "row", paddingHorizontal: 8, paddingVertical: 18, gap: 0 }}>
+      {items.map((item, index) => (
+        <Pressable key={item.label} disabled={!item.onPress} onPress={item.onPress}
+          style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 4, paddingHorizontal: 6, borderLeftWidth: index ? 1 : 0, borderLeftColor: colors.border, opacity: pressed ? 0.6 : 1 })}>
+          <Txt size={19} weight="bold" center numberOfLines={1} adjustsFontSizeToFit color={item.tone}>{item.value}</Txt>
+          <Txt size={12} muted center numberOfLines={1}>{item.label}</Txt>
+        </Pressable>
+      ))}
+    </Card>
   );
 }
 
@@ -208,7 +341,7 @@ export function Stepper({ label, value, min = 1, max = 999, onChange }: {
         <IconButton label={`Fewer ${label}`} onPress={() => onChange(Math.max(min, value - 1))}><MinusIcon size={18} color={colors.text} /></IconButton>
         <TextInput accessibilityLabel={label} keyboardType="number-pad" value={String(value)} selectTextOnFocus
           onChangeText={(text) => onChange(Math.min(max, Math.max(min, Number(text.replace(/\D/g, "")) || min)))}
-          style={{ minWidth: 36, textAlign: "center", fontFamily: font.bold, fontSize: 17, color: colors.text }} />
+          style={{ width: 44, textAlign: "center", fontFamily: font.bold, fontSize: 17, color: colors.text }} />
         <IconButton label={`More ${label}`} onPress={() => onChange(Math.min(max, value + 1))}><PlusIcon size={18} color={colors.text} /></IconButton>
       </Row>
     </Row>
@@ -277,15 +410,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 8 },
-  content: { paddingHorizontal: 24, paddingTop: 16, gap: 24 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 8, minHeight: 62 },
+  headerSide: { width: 44 },
+  track: { flexDirection: "row", borderRadius: radius.full, padding: 4, gap: 4 },
+  segment: { flex: 1, minHeight: 40, borderRadius: radius.full, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  sheet: { maxHeight: "82%", borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  search: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderWidth: 1, borderRadius: radius.full, paddingHorizontal: 18 },
+  searchInput: { flex: 1, minWidth: 0, fontSize: 15, fontFamily: "Inter_400Regular", paddingVertical: 12 },
+  filter: { width: 52, height: 52, borderRadius: radius.full, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  content: { paddingHorizontal: 20, paddingTop: 12, gap: 20 },
   footer: { paddingHorizontal: 24, paddingTop: 16, gap: 10, borderTopWidth: 1 },
   iconButton: { width: 42, height: 42, borderRadius: radius.full, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   button: { flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: 1 },
   input: { minHeight: 54, borderWidth: 1, paddingHorizontal: 22, fontSize: 16, fontFamily: "Inter_400Regular" },
   card: { borderRadius: radius.card, borderWidth: 1, padding: 20, gap: 14 },
   menuRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16 },
-  chip: { borderRadius: radius.full, borderWidth: 1, paddingHorizontal: 18, minHeight: 42, justifyContent: "center" },
   toast: { position: "absolute", left: 24, right: 24, alignItems: "center" },
   toastBody: { borderRadius: radius.full, paddingHorizontal: 20, paddingVertical: 12 },
 });

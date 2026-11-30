@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { DocumentTextIcon } from "@heroicons/react/24/outline";
-import { school } from "@shared/data";
+import { area } from "@shared/data";
 import { date, money } from "@shared/format";
 import { intake, staffRole, verification } from "@shared/labels";
 import { shopBalance } from "@shared/store";
@@ -47,11 +47,11 @@ export default function ShopDetail() {
                 ["Verification", <Status key="v" label={verification[shop.verification]} />],
                 ["Intake", <Status key="i" label={intake[shop.intake]} />],
                 ["Owner", shop.ownerName], ["Email", shop.email], ["Phone", shop.phone],
-                ["Location", `${shop.location}, ${school.short}`], ["Joined", date(shop.joinedAt)],
+                ["Location", shop.location], ["Joined", date(shop.joinedAt)],
                 ["Turnaround", `${shop.turnaroundMin} min`],
               ]} />
               <a className="btn btn-block mt-5" target="_blank" rel="noreferrer"
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.location}, ${school.name}`)}`}>Open in Maps</a>
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.location}, ${area.city}`)}`}>Open in Maps</a>
             </Card>
             <Card title="Team">
               <Rows items={state.staff.filter((s) => s.shopId === shop.id && s.status !== "revoked").map((s) => [s.name, staffRole[s.role].text])} />

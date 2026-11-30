@@ -26,12 +26,8 @@ export const brand = {
   },
 };
 
-// The pilot serves one school.
-export const school = {
-  name: "Federal University of Technology Owerri",
-  short: "FUTO",
-  city: "Owerri",
-};
+// The pilot serves one campus. Only the city is used, to point map searches the right way.
+export const area = { city: "Owerri" };
 
 // Virtual account provider shown in the student wallet. No integration is wired yet.
 export const walletProvider = {
