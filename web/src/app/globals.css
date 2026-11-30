@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@plugin "daisyui" { themes: false; }
+@import "./theme.generated.css";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-muted: var(--muted-text);
+}
+
+/* Shape: buttons and inputs are fully rounded, multi line fields are softly rounded. */
+.btn, .input, .select { border-radius: 999px; }
+.textarea { border-radius: var(--radius-area); padding: 0.85rem 1.15rem; }
+.input, .select, .textarea { width: 100%; }
+.btn { box-shadow: none; font-weight: 600; }
+/* Plain buttons need an outline to read as buttons on the page background. */
+.btn:not(.btn-primary, .btn-accent, .btn-error, .btn-ghost, .btn-soft, :disabled, [disabled]) {
+  --btn-bg: var(--color-base-100);
+  --btn-border: var(--color-base-300);
+}
+
+.surface { background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: var(--radius-box); }
+.inner { border-radius: var(--radius-inner); }
+
+/* Logo variants follow the chosen theme, or the device when no theme is chosen. */
+.logo-dark { display: none; }
+[data-theme="dark"] .logo-dark { display: block; }
+[data-theme="dark"] .logo-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .logo-dark { display: block; }
+  :root:not([data-theme]) .logo-light { display: none; }
+}
+
+.table th { color: var(--muted-text); font-weight: 500; }
+.table td, .table th { padding-block: 1rem; }

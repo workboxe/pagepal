@@ -1,0 +1,123 @@
+export type Role = "student" | "shop" | "admin";
+export type StaffRole = "owner" | "manager" | "operator" | "counter";
+export type AdminRole = "super" | "operations" | "finance" | "verification" | "support";
+
+export type OrderStatus =
+  | "awaiting_payment" | "submitted" | "accepted" | "printing" | "ready"
+  | "completed" | "rejected" | "expired" | "cancelled";
+export type PaymentStatus = "unpaid" | "pending" | "paid" | "failed" | "refunded";
+export type Intake = "accepting" | "paused" | "closed";
+export type Verification = "pending" | "under_review" | "approved" | "rejected" | "suspended";
+
+export type Student = {
+  id: string; name: string; email: string; username: string;
+  phone: string; matric: string; joinedAt: number; status: "active" | "suspended";
+};
+
+export type RateKey =
+  | "bw_a4" | "colour_a4" | "bw_a3" | "colour_a3"
+  | "premium" | "stapled" | "spiral" | "laminated";
+
+export type Service = {
+  id: string; key?: RateKey; name: string;
+  category: "printing" | "finishing" | "document";
+  unit: "per side" | "per sheet" | "per copy" | "per document";
+  price: number; description: string; available: boolean;
+};
+
+export type DayHours = { day: string; open: string; close: string; enabled: boolean };
+export type SpecialHours = { id: string; label: string; date: string; open: string; close: string; enabled: boolean };
+
+export type Shop = {
+  id: string; name: string; ownerName: string; email: string; phone: string;
+  location: string; distanceKm: number; rating: number; reviews: number;
+  turnaroundMin: number; intake: Intake; verification: Verification; description: string;
+  joinedAt: number; services: Service[]; hours: DayHours[]; specialHours: SpecialHours[];
+};
+
+export type PrintConfig = {
+  copies: number; pageRange: string;
+  paper: "A4" | "A3" | "A5"; color: "bw" | "colour"; sides: "single" | "double";
+  orientation: "portrait" | "landscape"; stock: "standard" | "premium";
+  finishing: "none" | "stapled" | "spiral" | "laminated";
+};
+
+export type DocumentItem = {
+  id: string; name: string; ext: string; sizeBytes: number; pages: number;
+  uri?: string; config: PrintConfig;
+};
+
+export type QuoteLine = { label: string; amount: number };
+export type Quote = {
+  lines: QuoteLine[]; printing: number; platformFee: number; total: number; feeVersion: number;
+};
+
+export type PayMethod = "wallet" | "gateway";
+export type Wallet = { studentId: string; bank: string; number: string; accountName: string };
+export type WalletEntry = { id: string; studentId: string; amount: number; at: number; label: string };
+
+export type OrderEvent = { at: number; status: OrderStatus; actor: string; note?: string };
+
+export type Order = {
+  id: string; code: string; pickupCode: string; studentId: string; shopId: string;
+  items: DocumentItem[]; note: string; quote: Quote; status: OrderStatus; payment: PaymentStatus;
+  createdAt: number; paidWith?: PayMethod; submittedAt?: number; acceptBy?: number; events: OrderEvent[];
+  reason?: string; collectedBy?: string; rating?: number; auto?: boolean;
+};
+
+export type CaseStatus = "open" | "in_progress" | "awaiting" | "escalated" | "resolved" | "closed";
+export type Priority = "P1" | "P2" | "P3" | "P4";
+export type CaseMessage = { id: string; at: number; author: string; role: Role; text: string; internal?: boolean };
+export type SupportCase = {
+  id: string; code: string; category: string; priority: Priority; status: CaseStatus; subject: string;
+  orderId?: string; requesterId: string; requesterRole: Role; requesterName: string;
+  assignee?: string; createdAt: number; messages: CaseMessage[];
+};
+
+export type Notice = {
+  id: string; audience: Role; targetId?: string; title: string; body: string;
+  at: number; read: boolean; orderId?: string;
+};
+
+export type Staff = {
+  id: string; shopId: string; name: string; email: string; role: StaffRole;
+  status: "active" | "invited" | "revoked";
+};
+
+export type BankAccount = { shopId: string; bank: string; number: string; holder: string };
+export type Withdrawal = { id: string; shopId: string; amount: number; at: number; status: "processing" | "paid" | "failed" };
+
+export type Campaign = {
+  id: string; title: string; sponsor: string; category: string; body: string;
+  status: "active" | "paused" | "draft"; impressions: number; clicks: number;
+};
+
+export type FeeRule = { version: number; effectiveFrom: number; first: number; additional: number; note: string };
+export type AdminUser = { id: string; name: string; email: string; role: AdminRole; status: "active" | "disabled"; lastLogin?: number };
+export type Rep = { id: string; name: string; email: string; area: string; status: "active" | "suspended" };
+export type Announcement = {
+  id: string; title: string; message: string; audience: "students" | "shops" | "everyone";
+  channel: "push" | "email" | "banner"; at: number; reach: number;
+};
+export type AuditEvent = { id: string; at: number; actor: string; action: string; target: string; detail?: string };
+
+export type PlatformConfig = {
+  maintenance: boolean; bannerEnabled: boolean; bannerText: string; forceUpdate: boolean;
+  minVersion: string; maxUploadMb: number; acceptSeconds: number; reminderSeconds: number; retentionDays: number;
+};
+
+export type Session = { role: Role; userId: string; email: string };
+
+export type Preferences = {
+  autoShop: boolean; pushOrders: boolean; pushReminders: boolean; emailReceipts: boolean; sponsored: boolean;
+};
+
+export type Draft = { files: DocumentItem[]; shopId?: string; note: string };
+
+export type State = {
+  seededAt: number; session: Session | null; preferences: Preferences; draft: Draft;
+  students: Student[]; shops: Shop[]; orders: Order[]; cases: SupportCase[];
+  notices: Notice[]; staff: Staff[]; banks: BankAccount[]; withdrawals: Withdrawal[];
+  campaigns: Campaign[]; fees: FeeRule[]; admins: AdminUser[]; reps: Rep[];
+  announcements: Announcement[]; wallets: Wallet[]; walletEntries: WalletEntry[]; audit: AuditEvent[]; config: PlatformConfig;
+};

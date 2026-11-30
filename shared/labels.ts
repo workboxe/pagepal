@@ -1,0 +1,78 @@
+import type { AdminRole, CaseStatus, OrderStatus, PaymentStatus, Priority, StaffRole, Verification, Intake } from "./types";
+
+export type Tone = "neutral" | "info" | "warning" | "success" | "danger";
+type Label = { text: string; tone: Tone };
+
+export const orderStatus: Record<OrderStatus, Label> = {
+  awaiting_payment: { text: "Awaiting payment", tone: "warning" },
+  submitted: { text: "Waiting for shop", tone: "warning" },
+  accepted: { text: "Accepted", tone: "info" },
+  printing: { text: "Printing", tone: "info" },
+  ready: { text: "Ready for pickup", tone: "success" },
+  completed: { text: "Collected", tone: "neutral" },
+  rejected: { text: "Rejected", tone: "danger" },
+  expired: { text: "Timed out", tone: "danger" },
+  cancelled: { text: "Cancelled", tone: "neutral" },
+};
+
+export const paymentStatus: Record<PaymentStatus, Label> = {
+  unpaid: { text: "Unpaid", tone: "warning" },
+  pending: { text: "Confirming", tone: "warning" },
+  paid: { text: "Paid", tone: "success" },
+  failed: { text: "Failed", tone: "danger" },
+  refunded: { text: "Refunded", tone: "neutral" },
+};
+
+export const verification: Record<Verification, Label> = {
+  pending: { text: "Pending", tone: "warning" },
+  under_review: { text: "Under review", tone: "info" },
+  approved: { text: "Approved", tone: "success" },
+  rejected: { text: "Rejected", tone: "danger" },
+  suspended: { text: "Suspended", tone: "danger" },
+};
+
+export const intake: Record<Intake, Label> = {
+  accepting: { text: "Accepting orders", tone: "success" },
+  paused: { text: "Paused", tone: "warning" },
+  closed: { text: "Closed", tone: "neutral" },
+};
+
+export const caseStatus: Record<CaseStatus, Label> = {
+  open: { text: "Open", tone: "warning" },
+  in_progress: { text: "In progress", tone: "info" },
+  awaiting: { text: "Awaiting reply", tone: "warning" },
+  escalated: { text: "Escalated", tone: "danger" },
+  resolved: { text: "Resolved", tone: "success" },
+  closed: { text: "Closed", tone: "neutral" },
+};
+
+export const priority: Record<Priority, Label & { response: string }> = {
+  P1: { text: "Critical", tone: "danger", response: "15 minutes" },
+  P2: { text: "High", tone: "warning", response: "1 hour" },
+  P3: { text: "Normal", tone: "info", response: "8 business hours" },
+  P4: { text: "Low", tone: "neutral", response: "1 business day" },
+};
+
+export const staffRole: Record<StaffRole, { text: string; can: string }> = {
+  owner: { text: "Owner", can: "Everything, including money and staff" },
+  manager: { text: "Shop manager", can: "Orders, pickup, services and hours" },
+  operator: { text: "Order operator", can: "Orders, printing queue and pickup" },
+  counter: { text: "Counter staff", can: "Pickup only" },
+};
+
+export const adminRole: Record<AdminRole, string> = {
+  super: "Super admin",
+  operations: "Operations",
+  finance: "Finance",
+  verification: "Verification",
+  support: "Support",
+};
+
+export const supportCategories = [
+  "Print quality or fulfilment", "Payment or refund", "Collection", "Shop conduct",
+  "Account or app", "Privacy or security",
+];
+
+export const rejectReasons = [
+  "Printer unavailable", "Material unavailable", "Too busy", "Problem with the document", "Other",
+];
