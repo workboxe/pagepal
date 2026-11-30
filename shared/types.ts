@@ -47,6 +47,8 @@ export type DocumentItem = {
   uri?: string; config: PrintConfig;
   // True once the page count was read from the file itself.
   counted?: boolean;
+  // Set on PDFs made by scanning, so the scan can be edited again.
+  scanId?: string;
 };
 
 export type QuoteLine = { label: string; amount: number };

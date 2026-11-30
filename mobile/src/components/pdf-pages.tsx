@@ -1,11 +1,10 @@
 "use dom";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { openPdf, type Pdf } from "../lib/open-pdf";
-
-export type PageColors = { background: string; surface: string; border: string; text: string; muted: string; primary: string; onPrimary: string };
+import { domScreen, pill, type DomColors } from "./dom-style";
 
 type Props = {
-  data: string; selected: number[]; colors: PageColors;
+  data: string; selected: number[]; colors: DomColors;
   onChange: (pages: number[], total: number) => Promise<void>;
   dom?: import("expo/dom").DOMProps;
 };
@@ -45,15 +44,7 @@ export default function PdfPages({ data, selected, colors, onChange }: Props) {
     choose(next);
   };
 
-  const pill = (filled = false): CSSProperties => ({
-    font: "inherit", fontSize: 14, fontWeight: 600, padding: "10px 18px", borderRadius: 999, cursor: "pointer",
-    border: `1px solid ${filled ? colors.primary : colors.border}`,
-    background: filled ? colors.primary : colors.surface, color: filled ? colors.onPrimary : colors.text,
-  });
-  const screen: CSSProperties = {
-    position: "absolute", inset: 0, overflowY: "auto", background: colors.background, color: colors.text,
-    fontFamily: "system-ui, sans-serif", WebkitTapHighlightColor: "transparent",
-  };
+  const screen = domScreen(colors);
 
   if (failed) return <div style={screen}><p style={{ textAlign: "center", padding: 32 }}>This PDF could not be opened. It may be damaged or locked with a password.</p></div>;
   if (!pdf) return <div style={screen}><p style={{ textAlign: "center", padding: 32, color: colors.muted }}>Opening your document</p></div>;
@@ -63,8 +54,8 @@ export default function PdfPages({ data, selected, colors, onChange }: Props) {
     <div style={{ position: "absolute", inset: 0, fontFamily: "system-ui, sans-serif" }}>
       <div style={screen}>
         <div style={{ display: "flex", justifyContent: "center", gap: 8, padding: "4px 16px 12px" }}>
-          <button style={pill()} onClick={() => choose(new Set(pages))}>Select all</button>
-          <button style={pill()} onClick={() => choose(new Set())}>Clear</button>
+          <button style={pill(colors)} onClick={() => choose(new Set(pages))}>Select all</button>
+          <button style={pill(colors)} onClick={() => choose(new Set())}>Clear</button>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 16, padding: "0 16px 24px" }}>
           {pages.map((page) => {
@@ -82,7 +73,7 @@ export default function PdfPages({ data, selected, colors, onChange }: Props) {
                 </button>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13, color: colors.muted }}>
                   <span>Page {page}</span>
-                  <button style={{ ...pill(), fontSize: 12, padding: "5px 12px" }} onClick={() => setLarge(page)}>Enlarge</button>
+                  <button style={{ ...pill(colors), fontSize: 12, padding: "5px 12px" }} onClick={() => setLarge(page)}>Enlarge</button>
                 </div>
               </div>
             );
@@ -97,10 +88,10 @@ export default function PdfPages({ data, selected, colors, onChange }: Props) {
             </div>
           </div>
           <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8, padding: 12 }}>
-            <button style={{ ...pill(), opacity: large === 1 ? 0.4 : 1 }} disabled={large === 1} onClick={() => setLarge(large - 1)}>Previous</button>
-            <button style={pill(picked.has(large))} onClick={() => toggle(large)}>{picked.has(large) ? "Selected" : "Select"}</button>
-            <button style={{ ...pill(), opacity: large === pdf.numPages ? 0.4 : 1 }} disabled={large === pdf.numPages} onClick={() => setLarge(large + 1)}>Next</button>
-            <button style={pill()} onClick={() => setLarge(0)}>Close</button>
+            <button style={{ ...pill(colors), opacity: large === 1 ? 0.4 : 1 }} disabled={large === 1} onClick={() => setLarge(large - 1)}>Previous</button>
+            <button style={pill(colors, picked.has(large))} onClick={() => toggle(large)}>{picked.has(large) ? "Selected" : "Select"}</button>
+            <button style={{ ...pill(colors), opacity: large === pdf.numPages ? 0.4 : 1 }} disabled={large === pdf.numPages} onClick={() => setLarge(large + 1)}>Next</button>
+            <button style={pill(colors)} onClick={() => setLarge(0)}>Close</button>
           </div>
         </div>
       )}

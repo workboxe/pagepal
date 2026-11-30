@@ -44,6 +44,7 @@ export const storageKeys = {
   state: "app.demo.state.v1",
   appearance: "app.appearance",
   onboarded: "app.onboarded",
+  scans: "app.demo.scans.v1",
 };
 
 export const demo = {

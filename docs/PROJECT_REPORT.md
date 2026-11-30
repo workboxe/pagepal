@@ -117,6 +117,7 @@ upload → settings → choose shop → review → pay
 | Shop detail | Prices, hours, directions |
 | Review order | Note to the shop, price breakdown with platform fee |
 | Payment | Wallet, or a demo card/transfer that can succeed, stay pending or fail |
+| Scan a document | Camera or photos, edge finding with draggable corners, straighten, rotate, colour modes, page order, delete, scan again, one PDF |
 | Order detail | Countdown, QR and username for pickup, progress, receipt PDF, rating, cancel, report a problem, reassign or refund |
 | Wallet | Activate, account number, copy, demo transfer, activity |
 | Notifications, support | List, case creation and replies |

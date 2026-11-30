@@ -2,7 +2,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Image, Pressable, View } from "react-native";
-import { DocumentTextIcon, PlusIcon, TrashIcon } from "react-native-heroicons/outline";
+import { CameraIcon, DocumentTextIcon, PlusIcon, TrashIcon } from "react-native-heroicons/outline";
 import { fileSize, uid } from "@shared/format";
 import { defaultConfig, selectedPages } from "@shared/pricing";
 import type { DocumentItem } from "@shared/types";
@@ -13,6 +13,8 @@ import { Button, Card, IconButton, Row, Screen, Stepper, Txt, useToast } from "@
 import { canPreview, isImage, isPdf } from "@/lib/files";
 import { readBase64 } from "@/lib/read-file";
 import { samplePdf } from "@/lib/sample-pdf";
+import { removeFiles } from "@/lib/scan-files";
+import { removeScan, useScan } from "@/lib/scan-store";
 import { useStore } from "@/store";
 import { useTheme } from "@/theme";
 
@@ -57,6 +59,8 @@ export default function Upload() {
         <Txt size={17} weight="semibold" center>{files.length ? "Add another file" : "Choose files"}</Txt>
         <Txt size={13} muted center>PDF, Word, PowerPoint or images, up to {state.config.maxUploadMb} MB</Txt>
       </Pressable>
+      <Button label="Scan paper pages" variant="outline" icon={(color) => <CameraIcon size={20} color={color} />}
+        onPress={() => router.push({ pathname: "/print/scan", params: { id: uid("scan") } })} />
       <Button label="Use a sample file" variant="ghost" small onPress={sample} />
 
       {files.map((file) => (
@@ -77,6 +81,14 @@ function FileCard({ file, failed, onFail }: { file: DocumentItem; failed: boolea
     if (waiting) readBase64(file.uri!).then(setData, onFail);
   }, [waiting]);
   const chosen = selectedPages(file.config.pageRange, file.pages);
+  const scanned = useScan(file.scanId ?? "");
+  const remove = () => {
+    dispatch({ type: "removeFile", id: file.id });
+    if (file.scanId) {
+      removeScan(file.scanId);
+      if (file.uri) removeFiles([file.uri]);
+    }
+  };
 
   return (
     <Card>
@@ -88,7 +100,7 @@ function FileCard({ file, failed, onFail }: { file: DocumentItem; failed: boolea
           <Txt weight="semibold" numberOfLines={1}>{file.name}</Txt>
           <Txt size={13} muted>{fileSize(file.sizeBytes)}</Txt>
         </View>
-        <IconButton label={`Remove ${file.name}`} onPress={() => dispatch({ type: "removeFile", id: file.id })}><TrashIcon size={18} color={colors.danger} /></IconButton>
+        <IconButton label={`Remove ${file.name}`} onPress={remove}><TrashIcon size={18} color={colors.danger} /></IconButton>
       </Row>
       {waiting && !!data && (
         <PdfCount data={data} dom={{ style: { height: 1, opacity: 0 } }}
@@ -102,6 +114,10 @@ function FileCard({ file, failed, onFail }: { file: DocumentItem; failed: boolea
           <Stepper label="Pages" value={file.pages} onChange={(pages) => dispatch({ type: "updateFile", id: file.id, pages, config: { pageRange: "" } })} />
           <Txt size={12} muted>{isPdf(file) ? "Check this matches your document." : "Check this matches your document. Save it as a PDF to preview and pick pages."}</Txt>
         </>
+      )}
+      {scanned.length > 0 && (
+        <Button small variant="ghost" label="Edit scan"
+          onPress={() => router.push({ pathname: "/print/scan", params: { id: file.scanId! } })} />
       )}
       {canPreview(file) && !waiting && !failed && (
         <Button small variant="outline" label={isPdf(file) ? "Preview and choose pages" : "Preview"}

@@ -19,6 +19,8 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-font",
+    "expo-asset",
+    ["expo-camera", { cameraPermission: `${brand.name} uses the camera to scan your pages.`, microphonePermission: false, recordAudioAndroid: false }],
     [
       "expo-splash-screen",
       {

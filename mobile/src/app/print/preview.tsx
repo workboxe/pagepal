@@ -6,6 +6,7 @@ import { radius } from "@shared/theme";
 import { Empty } from "@/components/blocks";
 import { useAppWidth } from "@/components/frame";
 import PdfPages from "@/components/pdf-pages";
+import { useDomColors } from "@/components/use-dom-colors";
 import { Button, Screen, Txt } from "@/components/ui";
 import { isImage, isPdf } from "@/lib/files";
 import { readBase64 } from "@/lib/read-file";
@@ -16,6 +17,7 @@ export default function Preview() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, dispatch } = useStore();
   const { colors } = useTheme();
+  const domColors = useDomColors();
   const width = useAppWidth();
   const { height } = useWindowDimensions();
   const file = state.draft.files.find((f) => f.id === id);
@@ -32,9 +34,8 @@ export default function Preview() {
 
   // Kept the same between taps, so the whole document is not sent to the page view again.
   const viewer = useMemo(() => !!data && (
-    <PdfPages data={data} selected={saved} onChange={onChange} dom={{ style: { flex: 1 } }}
-      colors={{ background: colors.background, surface: colors.surface, border: colors.border, text: colors.text, muted: colors.textMuted, primary: colors.info, onPrimary: colors.surface }} />
-  ), [data, colors]);
+    <PdfPages data={data} selected={saved} onChange={onChange} colors={domColors} dom={{ style: { flex: 1 } }} />
+  ), [data, domColors]);
 
   if (!file) return <Redirect href="/new" />;
 
