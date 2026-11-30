@@ -108,7 +108,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   if (!saved)
     return (
       <div className="grid min-h-dvh place-items-center">
-        <span className="loading loading-spinner loading-lg text-primary" aria-label="Loading" />
+        <span className="loading loading-spinner loading-lg text-info" aria-label="Loading" />
       </div>
     );
 

@@ -27,25 +27,59 @@ export const specLine = (config: PrintConfig) =>
     config.finishing === "none" ? "" : optionLabel("finishing", config.finishing),
   ].filter(Boolean).join(", ");
 
-// "1-3, 7" gives 4. An empty range means every page.
-export function selectedPages(range: string, total: number) {
-  if (!range.trim()) return total;
+// "1-3, 7" gives [1, 2, 3, 7]. An empty range means every page, and a bad one gives none.
+export function pagesIn(range: string, total: number): number[] {
+  if (!range.trim()) return Array.from({ length: total }, (_, i) => i + 1);
   const picked = new Set<number>();
   for (const part of range.split(",")) {
     const match = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
-    if (!match) return 0;
+    if (!match) return [];
     const from = Number(match[1]);
     const to = Number(match[2] ?? match[1]);
-    if (from < 1 || to > total || from > to) return 0;
+    if (from < 1 || to > total || from > to) return [];
     for (let page = from; page <= to; page++) picked.add(page);
   }
-  return picked.size;
+  return [...picked].sort((a, b) => a - b);
+}
+
+export const selectedPages = (range: string, total: number) => pagesIn(range, total).length;
+
+// The reverse of pagesIn: [1, 2, 3, 7] gives "1-3, 7", and every page gives "".
+export function formatRange(pages: number[], total: number) {
+  if (pages.length === total) return "";
+  const parts: [number, number][] = [];
+  for (const page of [...pages].sort((a, b) => a - b)) {
+    const last = parts[parts.length - 1];
+    if (last && page === last[1] + 1) last[1] = page;
+    else parts.push([page, page]);
+  }
+  return parts.map(([from, to]) => (from === to ? `${from}` : `${from}-${to}`)).join(", ");
 }
 
 export const rate = (shop: Shop, key: RateKey) => shop.services.find((s) => s.key === key && s.available);
 
 const printingKey = (config: PrintConfig): RateKey =>
   `${config.color}_${config.paper === "A3" ? "a3" : "a4"}`;
+
+// What one printed side costs at a shop with these settings. A5 is priced below A4.
+const sidePrice = (shop: Shop, config: PrintConfig) =>
+  Math.round((rate(shop, printingKey(config))?.price ?? 0) * (config.paper === "A5" ? 0.7 : 1));
+
+// The page price for each colour and size the student chose.
+export function pageRates(shop: Shop, files: DocumentItem[]) {
+  const rates = new Map<string, number>();
+  for (const { config } of files)
+    if (rate(shop, printingKey(config)))
+      rates.set(`${optionLabel("color", config.color)} ${config.paper}`, sidePrice(shop, config));
+  return [...rates].map(([label, price]) => ({ label, price }));
+}
+
+// The usual A4 page prices, for browsing before a file is added.
+export const basicRates = (shop: Shop) =>
+  [["B&W", "bw_a4"], ["Colour", "colour_a4"]].flatMap(([label, key]) => {
+    const service = rate(shop, key as RateKey);
+    return service ? [{ label, price: service.price }] : [];
+  });
 
 // Names the options a shop cannot fulfil, so the student sees why it is unavailable.
 export function missingOptions(shop: Shop, files: DocumentItem[]) {
@@ -71,8 +105,7 @@ export function quote(shop: Shop, files: DocumentItem[], rule: FeeRule): Quote {
     const { config } = file;
     const pages = selectedPages(config.pageRange, file.pages);
     const sheets = Math.ceil(pages / (config.sides === "double" ? 2 : 1));
-    const sizeFactor = config.paper === "A5" ? 0.7 : 1;
-    const perSide = Math.round((rate(shop, printingKey(config))?.price ?? 0) * sizeFactor);
+    const perSide = sidePrice(shop, config);
     const stock = config.stock === "premium" ? (rate(shop, "premium")?.price ?? 0) * sheets : 0;
     const finishing = config.finishing === "none" ? 0 : (rate(shop, config.finishing)?.price ?? 0);
     const amount = (perSide * pages + stock + finishing) * config.copies;

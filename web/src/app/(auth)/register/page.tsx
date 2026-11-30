@@ -28,7 +28,7 @@ export default function Page() {
           {text("name", "Your name", "Kemi Adeyemi")}
           <EmailField value={form.email} onChange={set("email")} />
           <button className="btn btn-primary btn-lg btn-block">Send code</button>
-          <p className="text-center text-sm text-muted">Already registered? <Link href="/login?u=1" className="font-semibold text-primary">Sign in</Link></p>
+          <p className="text-center text-sm text-muted">Already registered? <Link href="/login?u=1" className="font-semibold text-info">Sign in</Link></p>
         </form>
       )}
       {step === "code" && <OtpStep email={form.email} onBack={() => setStep("account")} onVerify={() => setStep("shop")} />}

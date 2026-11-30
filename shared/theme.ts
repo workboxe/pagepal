@@ -1,4 +1,5 @@
 // Single source for colour and shape. The web theme CSS is generated from this file.
+// Sky blue (primary), tangerine (accent) and white. Use "info", a deeper sky, for coloured text on light surfaces.
 export const palette = {
   light: {
     background: "#F8FAFC",
@@ -7,9 +8,9 @@ export const palette = {
     border: "#E2E8F0",
     text: "#0F172A",
     textMuted: "#5B6B82",
-    primary: "#2563EB",
+    primary: "#0EA5E9",
     onPrimary: "#FFFFFF",
-    accent: "#C2540A",
+    accent: "#F97316",
     onAccent: "#FFFFFF",
     success: "#15803D",
     warning: "#A16207",
@@ -23,10 +24,10 @@ export const palette = {
     border: "#26334B",
     text: "#EEF2F8",
     textMuted: "#9AA9C0",
-    primary: "#6B9BFF",
-    onPrimary: "#08142B",
-    accent: "#FB8C3C",
-    onAccent: "#1F0E02",
+    primary: "#38BDF8",
+    onPrimary: "#082F49",
+    accent: "#FB923C",
+    onAccent: "#431407",
     success: "#4ADE80",
     warning: "#FACC15",
     danger: "#F87171",
@@ -39,7 +40,7 @@ export type Palette = (typeof palette)["light"];
 export const radius = { card: 24, inner: 16, area: 24, full: 999 };
 
 export const onboardingColors = [
-  { background: "#1E40AF", text: "#FFFFFF" },
-  { background: "#C2540A", text: "#FFFFFF" },
-  { background: "#0F172A", text: "#FFFFFF" },
+  { background: "#0EA5E9", text: "#FFFFFF" },
+  { background: "#F97316", text: "#FFFFFF" },
+  { background: "#0369A1", text: "#FFFFFF" },
 ];

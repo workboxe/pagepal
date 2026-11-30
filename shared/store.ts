@@ -1,7 +1,7 @@
 import { demo, walletProvider } from "./data";
 import { money, uid } from "./format";
 import { orderStatus } from "./labels";
-import { canMove } from "./orders";
+import { canMove, clockRuns, inAcceptanceHours, isActive } from "./orders";
 import { activeFee, defaultConfig, quote } from "./pricing";
 import { buildSeed, defaultServices, weekHours } from "./seed";
 import type {
@@ -20,7 +20,7 @@ export type Action =
   | { type: "updateStudent"; id: string; patch: Partial<Student> }
   | { type: "addFiles"; files: DocumentItem[] }
   | { type: "removeFile"; id: string }
-  | { type: "updateFile"; id: string; pages?: number; config?: Partial<PrintConfig> }
+  | { type: "updateFile"; id: string; pages?: number; counted?: boolean; config?: Partial<PrintConfig> }
   | { type: "draft"; shopId?: string; note?: string }
   | { type: "clearDraft" }
   | { type: "createOrder"; id: string }
@@ -70,7 +70,7 @@ function audit(state: State, actor: string, action: string, target: string, now:
 const shopOf = (state: State, id: string) => state.shops.find((s) => s.id === id)!;
 
 const deadline = (state: State, shopId: string, now: number) =>
-  shopOf(state, shopId).intake === "accepting" ? now + state.config.acceptSeconds * 1000 : undefined;
+  clockRuns(shopOf(state, shopId), now) ? now + state.config.acceptSeconds * 1000 : undefined;
 
 function credit(state: State, studentId: string, amount: number, label: string, now: number): State {
   return { ...state, walletEntries: [{ id: uid("wt"), studentId, amount, at: now, label }, ...state.walletEntries] };
@@ -148,21 +148,31 @@ function signIn(state: State, role: Role, email: string): State {
   return { ...state, session: { role, userId: owner.id, email: owner.email } };
 }
 
-// Demo stand-in for the shop: seconds after submission at which each step happens.
-const autoSteps: [OrderStatus, OrderStatus, number][] = [
-  ["submitted", "accepted", 12], ["accepted", "printing", 25], ["printing", "ready", 45],
-];
+// Demo stand-in for the shop: the next step and the seconds it takes.
+const autoSteps: Partial<Record<OrderStatus, [OrderStatus, number]>> = {
+  submitted: ["accepted", 12], accepted: ["printing", 13], printing: ["ready", 20],
+};
 
 function tick(state: State, now: number): State {
   let result = state;
+  const window = state.config.acceptSeconds * 1000;
   for (const order of state.orders) {
-    const elapsed = (now - (order.submittedAt ?? now)) / 1000;
-    const step = order.auto && state.preferences.autoShop
-      ? autoSteps.find(([from, , after]) => from === order.status && elapsed >= after)
-      : undefined;
-    if (step) result = move(result, order, step[1], shopOf(result, order.shopId).name, now);
-    else if (order.status === "submitted" && order.acceptBy && order.acceptBy <= now)
-      result = move(result, order, "expired", "System", now, "No response in time");
+    const waiting = order.status === "submitted";
+    const step = order.auto && state.preferences.autoShop ? autoSteps[order.status] : undefined;
+    // A waiting order is timed from when its countdown started, later steps from the one before.
+    const since = waiting ? (order.acceptBy ? order.acceptBy - window : undefined) : order.events[order.events.length - 1]?.at;
+    const live = waiting && clockRuns(shopOf(result, order.shopId), now);
+    if (step && since !== undefined && (!waiting || live) && now - since >= step[1] * 1000) {
+      result = move(result, order, step[0], shopOf(result, order.shopId).name, now);
+    } else if (waiting) {
+      if (order.acceptBy && order.acceptBy <= now && inAcceptanceHours(order.acceptBy)) {
+        result = move(result, order, "expired", "System", now, "No response in time");
+        continue;
+      }
+      // Outside hours, or while the shop is inactive, the order waits without a countdown.
+      const acceptBy = !live ? undefined : order.acceptBy && order.acceptBy > now ? order.acceptBy : now + window;
+      if (acceptBy !== order.acceptBy) result = setOrder(result, { ...order, acceptBy });
+    }
   }
   return result;
 }
@@ -214,7 +224,7 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
       return { ...state, draft: { ...state.draft, files: state.draft.files.filter((f) => f.id !== action.id) } };
     case "updateFile":
       return { ...state, draft: { ...state.draft, files: state.draft.files.map((f) => f.id !== action.id ? f : {
-        ...f, pages: action.pages ?? f.pages, config: { ...f.config, ...action.config },
+        ...f, pages: action.pages ?? f.pages, counted: action.counted ?? f.counted, config: { ...f.config, ...action.config },
       }) } };
     case "draft":
       return { ...state, draft: { ...state.draft, shopId: action.shopId ?? state.draft.shopId, note: action.note ?? state.draft.note } };
@@ -222,7 +232,7 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
       return { ...state, draft: { files: [], note: "" } };
     case "createOrder": {
       const { files, shopId, note } = state.draft;
-      if (state.session?.role !== "student" || !shopId || !files.length) return state;
+      if (state.session?.role !== "student" || !shopId || !files.length || !isActive(shopOf(state, shopId), now)) return state;
       const order = newOrder(state, action.id, state.session.userId, shopOf(state, shopId), files, note, now);
       return { ...state, orders: [order, ...state.orders], draft: { files: [], note: "" } };
     }
@@ -251,6 +261,7 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
       const order = state.orders.find((o) => o.id === action.orderId);
       if (!order || !canMove(order, "submitted", "student")) return state;
       const shop = shopOf(state, action.shopId);
+      if (!isActive(shop, now)) return state;
       const next: Order = { ...order, shopId: shop.id, quote: quote(shop, order.items, activeFee(state.fees, now)) };
       let base = state;
       // A wallet order settles the price difference with the wallet.
@@ -307,7 +318,7 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
     case "updateShop": {
       const before = shopOf(state, action.shopId);
       let result: State = { ...state, shops: patchById(state.shops, action.shopId, action.patch) };
-      // The acceptance clock only runs while the shop is accepting orders.
+      // The acceptance clock only runs while the shop is active, within acceptance hours.
       if (action.patch.intake && action.patch.intake !== before.intake)
         result = { ...result, orders: result.orders.map((o) => o.shopId === action.shopId && o.status === "submitted"
           ? { ...o, acceptBy: deadline(result, o.shopId, now) } : o) };

@@ -193,7 +193,7 @@ export function FilterBar({ query, onQuery, placeholder, results, noun, active =
       </div>
       <div className="flex min-h-8 items-center justify-between gap-3 px-1 text-sm text-muted">
         <span>{plural(results, noun)}</span>
-        {changed && onReset && <button className="btn btn-ghost btn-sm text-primary" onClick={onReset}>Clear all</button>}
+        {changed && onReset && <button className="btn btn-ghost btn-sm text-info" onClick={onReset}>Clear all</button>}
       </div>
       <Modal open={open} title="Filters" onClose={() => setOpen(false)}>
         <div className="grid gap-4 sm:grid-cols-2">{children}</div>

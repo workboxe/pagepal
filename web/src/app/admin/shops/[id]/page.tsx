@@ -69,7 +69,7 @@ export default function ShopDetail() {
           <ul className="space-y-4">
             {["Business registration", "Shop front photo", "Interior photo", "Owner identification"].map((name) => (
               <li key={name} className="flex items-center gap-4">
-                <DocumentTextIcon className="size-7 text-primary" />
+                <DocumentTextIcon className="size-7 text-info" />
                 <span className="flex-1 font-medium">{name}</span>
                 <span className="text-sm text-muted">Sample file</span>
               </li>

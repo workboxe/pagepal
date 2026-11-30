@@ -3,15 +3,16 @@
 import { useState } from "react";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { uid } from "@shared/format";
+import { acceptanceHours } from "@shared/orders";
 import type { DayHours, Intake, SpecialHours } from "@shared/types";
 import { useStore } from "@/components/providers";
 import { useShop } from "@/components/shop";
 import { Card, PageHeader } from "@/components/ui";
 
 const states: [Intake, string, string][] = [
-  ["accepting", "Accepting", "New orders arrive and the acceptance timer runs"],
-  ["paused", "Temporarily unavailable", "No new orders for now"],
-  ["closed", "Closed", "Orders wait until you open. They do not time out"],
+  ["accepting", "Accepting", `Students can choose you on your working days. The acceptance timer runs from ${acceptanceHours}`],
+  ["paused", "Temporarily unavailable", "Students cannot choose you for now"],
+  ["closed", "Closed", "Students cannot choose you. Waiting orders stay in your queue and do not time out"],
 ];
 
 export default function Availability() {
@@ -42,6 +43,7 @@ export default function Availability() {
         toast("Hours saved");
       }}>
         <Card title="Weekly hours">
+          <p className="text-sm text-muted">Students can only choose your shop on days switched on here.</p>
           <ul className="divide-y divide-base-300">
             {hours.map((h) => (
               <li key={h.day} className="flex flex-wrap items-center gap-3 py-3">

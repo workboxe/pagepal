@@ -21,7 +21,7 @@ export function Illustration({ name, size = 128, color, backdrop }: { name: Art;
   const Icon = icons[name];
   return (
     <View style={{ width: size, height: size, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: backdrop ?? colors.muted }}>
-      <Icon size={size * 0.42} color={color ?? colors.primary} strokeWidth={1.25} />
+      <Icon size={size * 0.42} color={color ?? colors.info} strokeWidth={1.25} />
     </View>
   );
 }

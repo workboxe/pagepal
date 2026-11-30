@@ -28,7 +28,7 @@ function Login({ role }: { role: "shop" | "admin" }) {
       <button className="btn btn-primary btn-lg btn-block">Send code</button>
       {role === "shop" && (
         <p className="text-center text-sm text-muted">
-          New print shop? <Link href="/register?u=1" className="font-semibold text-primary">Create an account</Link>
+          New print shop? <Link href="/register?u=1" className="font-semibold text-info">Create an account</Link>
         </p>
       )}
     </form>

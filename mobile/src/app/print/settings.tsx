@@ -1,9 +1,12 @@
 import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import { money } from "@shared/format";
-import { activeFee, missingOptions, options, quote, selectedPages } from "@shared/pricing";
+import { isActive } from "@shared/orders";
+import { activeFee, missingOptions, options, pageRates, quote, selectedPages } from "@shared/pricing";
+import { PageRates } from "@/components/blocks";
 import type { PrintConfig } from "@shared/types";
 import { Button, Card, Detail, Group, Input, Screen, Segmented, Select, Stepper, Txt, useToast } from "@/components/ui";
+import { canPreview, isPdf } from "@/lib/files";
 import { useStore } from "@/store";
 import { useTheme } from "@/theme";
 
@@ -19,14 +22,17 @@ export default function PrintSettings() {
   const set = (patch: Partial<PrintConfig>) => dispatch({ type: "updateFile", id: file.id, config: patch });
   const invalid = files.find((f) => selectedPages(f.config.pageRange, f.pages) === 0);
   const rule = activeFee(state.fees);
+  const chosen = state.shops.find((s) => s.id === shopId);
   const prices = state.shops
-    .filter((s) => s.verification === "approved" && s.intake !== "paused" && !missingOptions(s, files).length)
+    .filter((s) => (chosen ? s.id === chosen.id : isActive(s)) && !missingOptions(s, files).length)
     .map((s) => quote(s, files, rule).total);
 
   return (
     <Screen back title="Print settings" footer={
       <>
-        <Detail label="Estimate from" value={prices.length ? money(Math.min(...prices)) : "No shop offers this"} />
+        {chosen && <PageRates rates={pageRates(chosen, files)} />}
+        <Detail label={chosen ? `Total at ${chosen.name}` : "Estimate from"}
+          value={prices.length ? money(Math.min(...prices)) : chosen ? "Not offered here" : "No active shop offers this"} />
         <Button label={shopId ? "Review order" : "Choose a print shop"} variant="accent" disabled={!!invalid}
           onPress={() => router.push(shopId ? "/print/checkout" : "/print/shop")} />
       </>
@@ -37,6 +43,10 @@ export default function PrintSettings() {
       <Txt weight="semibold" center numberOfLines={1}>{file.name}</Txt>
       <Card style={{ gap: 20 }}>
         <Stepper label="Copies" value={config.copies} max={99} onChange={(copies) => set({ copies })} />
+        {canPreview(file) && (
+          <Button small variant="outline" label={isPdf(file) ? "Preview and choose pages" : "Preview"}
+            onPress={() => router.push({ pathname: "/print/preview", params: { id: file.id } })} />
+        )}
         <Input label={`Pages to print, out of ${file.pages}`} placeholder="All pages, or 1-3, 7" value={config.pageRange} onChangeText={(pageRange) => set({ pageRange })} />
         {selectedPages(config.pageRange, file.pages) === 0 && <Txt size={13} color={colors.danger}>Enter pages between 1 and {file.pages}.</Txt>}
       </Card>

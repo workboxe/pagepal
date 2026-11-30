@@ -29,7 +29,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
           if (!focused && !event.defaultPrevented) navigateToTab(route.key);
         };
         const Icon = icons[route.name];
-        const color = focused ? colors.primary : colors.textMuted;
+        const color = focused ? colors.info : colors.textMuted;
         return (
           <Pressable key={route.key} onPress={press} accessibilityRole="tab" accessibilityLabel={title} accessibilityState={{ selected: focused }}
             style={({ pressed }) => ({ flex: 1, height: 52, alignItems: "center", justifyContent: "center", gap: 4, opacity: pressed ? 0.6 : 1 })}>

@@ -22,7 +22,7 @@ export function Documents({ order }: { order: Order }) {
         {order.items.map((file) => (
           <div key={file.id} className="space-y-4">
             <div className="flex flex-wrap items-center gap-4">
-              <DocumentTextIcon className="size-8 text-primary" />
+              <DocumentTextIcon className="size-8 text-info" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{file.name}</p>
                 <p className="text-sm text-muted">{fileSize(file.sizeBytes)}, {file.pages} pages</p>

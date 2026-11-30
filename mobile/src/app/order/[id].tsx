@@ -5,7 +5,7 @@ import { StarIcon as StarSolid } from "react-native-heroicons/solid";
 import QRCode from "react-native-qrcode-svg";
 import { dateTime, money } from "@shared/format";
 import { orderStatus, paymentStatus } from "@shared/labels";
-import { canMove, progress, shopActions, timeline } from "@shared/orders";
+import { canMove, isActive, progress, queueNote, readyEstimate, shopActions, timeline } from "@shared/orders";
 import { activeFee, missingOptions, quote, specLine } from "@shared/pricing";
 import type { Order } from "@shared/types";
 import { radius } from "@shared/theme";
@@ -28,6 +28,7 @@ export default function OrderDetail() {
   if (!order) return <Screen back center><Empty title="This order was not found" /></Screen>;
   const shop = state.shops.find((s) => s.id === order.shopId)!;
   const stuck = (order.status === "rejected" || order.status === "expired") && order.payment === "paid";
+  const readyAt = readyEstimate(order, shop);
   const when = (status: string) => [...order.events].reverse().find((e) => e.status === status)?.at;
   const next = order.status === "ready" ? { to: "completed" as const, label: "Confirm collection" } : shopActions[order.status];
 
@@ -56,7 +57,8 @@ export default function OrderDetail() {
         {order.status === "submitted" && order.acceptBy && (
           <View style={{ alignItems: "center", gap: 2 }}><Countdown until={order.acceptBy} size={30} /><Txt size={13} muted>Time left for the shop to accept</Txt></View>
         )}
-        {order.status === "submitted" && !order.acceptBy && <Txt muted center>The shop is closed. Your order waits until it opens.</Txt>}
+        {order.status === "submitted" && !order.acceptBy && <Txt muted center>{queueNote(shop)}</Txt>}
+        {!!readyAt && <Txt weight="medium" center>Ready by about {dateTime(readyAt)}</Txt>}
         {!!order.reason && <Txt muted center>{order.reason}</Txt>}
         {["submitted", "accepted", "printing", "ready"].includes(order.status) && <ProgressBar value={progress[order.status]} />}
         {order.status === "awaiting_payment" && <Button label="Pay now" variant="accent" onPress={() => router.push(`/pay/${order.id}`)} />}
@@ -159,8 +161,7 @@ function Reassign({ order }: { order: Order }) {
   const { balance } = useStudent();
   const toast = useToast();
   const rule = activeFee(state.fees);
-  const others = state.shops.filter((s) =>
-    s.id !== order.shopId && s.verification === "approved" && s.intake === "accepting" && !missingOptions(s, order.items).length);
+  const others = state.shops.filter((s) => s.id !== order.shopId && isActive(s) && !missingOptions(s, order.items).length);
 
   const choose = (shopId: string, name: string, total: number) => {
     const difference = total - order.quote.total;
@@ -177,9 +178,9 @@ function Reassign({ order }: { order: Order }) {
     <Section title="Choose another shop or take a refund">
       {others.map((shop) => {
         const total = quote(shop, order.items, rule).total;
-        return <ShopCard key={shop.id} shop={shop} price={total} onPress={() => choose(shop.id, shop.name, total)} />;
+        return <ShopCard key={shop.id} shop={shop} files={order.items} total={total} onPress={() => choose(shop.id, shop.name, total)} />;
       })}
-      {!others.length && <Txt muted>No other open shop offers these options right now.</Txt>}
+      {!others.length && <Txt muted>No other active shop offers these options right now.</Txt>}
       <Button label={`Refund ${money(order.quote.total)}`} variant="danger" onPress={() => confirm({
         title: "Request refund", cancel: "Not yet", action: "Refund",
         message: order.paidWith === "wallet" ? "The money returns to your wallet." : "The money returns to the account you paid from.",

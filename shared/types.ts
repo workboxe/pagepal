@@ -45,6 +45,8 @@ export type PrintConfig = {
 export type DocumentItem = {
   id: string; name: string; ext: string; sizeBytes: number; pages: number;
   uri?: string; config: PrintConfig;
+  // True once the page count was read from the file itself.
+  counted?: boolean;
 };
 
 export type QuoteLine = { label: string; amount: number };

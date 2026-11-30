@@ -38,7 +38,7 @@ export default function Profile() {
             {input("phone", "Phone", "tel")}
             {input("email", "Email", "email")}
             {input("location", "Location on campus")}
-            <Field label="Usual turnaround in minutes">
+            <Field label="Usual turnaround in minutes" hint="Students see a ready time only after you accept">
               <input type="number" required min={1} className="input" value={form.turnaroundMin || ""} onChange={(e) => set({ turnaroundMin: Number(e.target.value) })} />
             </Field>
           </div>
@@ -53,7 +53,7 @@ export default function Profile() {
               <p className="text-lg font-semibold">{form.name}</p>
               <p className="flex items-center gap-2 text-sm text-muted"><MapPinIcon className="size-4" />{form.location}</p>
               <p className="text-sm">{form.description}</p>
-              <p className="pt-2 text-sm font-semibold">From {money(fromPrice(shop))} a page, about {form.turnaroundMin} min</p>
+              <p className="pt-2 text-sm font-semibold">From {money(fromPrice(shop))} a page</p>
             </div>
           </Card>
           <Card title="Verification">

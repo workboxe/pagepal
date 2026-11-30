@@ -2,7 +2,9 @@ import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { money, plural, uid } from "@shared/format";
-import { activeFee, missingOptions, quote, specLine } from "@shared/pricing";
+import { isActive, queueNote, clockRuns } from "@shared/orders";
+import { activeFee, missingOptions, pageRates, quote, specLine } from "@shared/pricing";
+import { PageRates } from "@/components/blocks";
 import { Button, Card, Detail, Input, Row, Screen, Section, Txt } from "@/components/ui";
 import { useStore, useStudent } from "@/store";
 import { useTheme } from "@/theme";
@@ -22,7 +24,7 @@ export default function Checkout() {
   const missing = missingOptions(shop, files);
   const blocked = state.config.maintenance ? "Ordering is paused for maintenance"
     : student.status === "suspended" ? "Your account is suspended. Contact support."
-    : shop.intake === "paused" ? "This shop is not taking orders right now"
+    : !isActive(shop) ? "This shop is not active right now. Choose another."
     : missing.length ? `This shop does not offer ${missing.join(", ")}` : "";
 
   return (
@@ -43,10 +45,12 @@ export default function Checkout() {
         <Row style={{ justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>
             <Txt size={17} weight="semibold">{shop.name}</Txt>
-            <Txt size={13} muted>{shop.intake === "closed" ? "Closed, your order waits until opening" : `Ready in about ${shop.turnaroundMin} min`}</Txt>
+            <Txt size={13} muted>You will see a ready time once the shop accepts.</Txt>
           </View>
           <Button small variant="outline" label="Change" onPress={() => router.push("/print/shop")} />
         </Row>
+        <PageRates rates={pageRates(shop, files)} />
+        {isActive(shop) && !clockRuns(shop, Date.now()) && <Txt size={13} muted center>{queueNote(shop)}</Txt>}
       </Card>
       <Section title={plural(files.length, "document")} action="Edit" onAction={() => router.push("/print/settings")}>
         {files.map((f) => (

@@ -45,9 +45,9 @@ export function Status({ label, size = 13 }: { label: { text: string; tone: Tone
   return <Txt size={size} weight="semibold" color={tone(label.tone)}>{label.text}</Txt>;
 }
 
-export function Screen({ title, back, right, children, footer, center, top = true }: {
+export function Screen({ title, back, right, children, footer, center, top = true, scroll = true }: {
   title?: string; back?: boolean; right?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode;
-  center?: boolean; top?: boolean;
+  center?: boolean; top?: boolean; scroll?: boolean;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -69,10 +69,12 @@ export function Screen({ title, back, right, children, footer, center, top = tru
             {right}
           </View>
         ) : null}
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.content, center && { flexGrow: 1, justifyContent: "center" }, { paddingBottom: footer ? 24 : 32 + (back ? insets.bottom : 0) }]}>
-          {children}
-        </ScrollView>
+        {scroll ? (
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+            contentContainerStyle={[styles.content, center && { flexGrow: 1, justifyContent: "center" }, { paddingBottom: footer ? 24 : 32 + (back ? insets.bottom : 0) }]}>
+            {children}
+          </ScrollView>
+        ) : <View style={{ flex: 1 }}>{children}</View>}
         {footer && (
           <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 16) }]}>{footer}</View>
         )}
@@ -102,7 +104,7 @@ export function Button({ label, onPress, variant = "primary", disabled, small, i
     primary: [colors.primary, colors.onPrimary, colors.primary],
     accent: [colors.accent, colors.onAccent, colors.accent],
     outline: [colors.surface, colors.text, colors.border],
-    ghost: ["transparent", colors.primary, "transparent"],
+    ghost: ["transparent", colors.info, "transparent"],
     danger: [colors.surface, colors.danger, colors.danger],
   }[variant];
   return (
@@ -160,7 +162,7 @@ export function Section({ title, action, onAction, children }: { title: string; 
     <View style={{ gap: 12 }}>
       <Row style={{ justifyContent: "space-between" }}>
         <Txt size={17} weight="semibold">{title}</Txt>
-        {action && onAction && <Pressable onPress={onAction} hitSlop={12} accessibilityRole="button"><Txt weight="semibold" size={14} color={colors.primary}>{action}</Txt></Pressable>}
+        {action && onAction && <Pressable onPress={onAction} hitSlop={12} accessibilityRole="button"><Txt weight="semibold" size={14} color={colors.info}>{action}</Txt></Pressable>}
       </Row>
       {children}
     </View>
@@ -174,7 +176,7 @@ export function Menu({ items }: { items: { label: string; hint?: string; icon: R
       {items.map(({ label, hint, icon: Icon, onPress }, index) => (
         <Pressable key={label} accessibilityRole="button" onPress={onPress}
           style={({ pressed }) => [styles.menuRow, { borderTopWidth: index ? 1 : 0, borderTopColor: colors.border, opacity: pressed ? 0.6 : 1 }]}>
-          <Icon size={22} color={colors.primary} />
+          <Icon size={22} color={colors.info} />
           <View style={{ flex: 1 }}>
             <Txt weight="medium">{label}</Txt>
             {hint && <Txt size={13} muted>{hint}</Txt>}
@@ -222,7 +224,7 @@ export function Options<T extends string>({ value, options, onChange }: {
         <Pressable key={id} accessibilityRole="radio" accessibilityState={{ checked: id === value }} onPress={() => onChange(id)}
           style={({ pressed }) => [styles.menuRow, { borderTopWidth: index ? 1 : 0, borderTopColor: colors.border, opacity: pressed ? 0.6 : 1 }]}>
           <Txt weight={id === value ? "semibold" : "regular"} style={{ flex: 1 }}>{text}</Txt>
-          <View style={{ width: 22 }}>{id === value && <CheckIcon size={22} color={colors.primary} strokeWidth={2.25} />}</View>
+          <View style={{ width: 22 }}>{id === value && <CheckIcon size={22} color={colors.info} strokeWidth={2.25} />}</View>
         </Pressable>
       ))}
     </View>
@@ -310,7 +312,7 @@ export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
   const { colors } = useTheme();
   return (
     <View style={{ width: size, height: size, borderRadius: radius.full, backgroundColor: colors.muted, alignItems: "center", justifyContent: "center" }}>
-      <Txt size={Math.round(size * 0.34)} weight="bold" color={colors.primary}>{initials(name)}</Txt>
+      <Txt size={Math.round(size * 0.34)} weight="bold" color={colors.info}>{initials(name)}</Txt>
     </View>
   );
 }

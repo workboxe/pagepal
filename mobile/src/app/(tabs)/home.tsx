@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { BellIcon, DocumentArrowUpIcon } from "react-native-heroicons/outline";
 import { money } from "@shared/format";
-import { isOpen } from "@shared/orders";
+import { isActive, isOpen } from "@shared/orders";
 import { noticesFor } from "@shared/store";
 import { radius } from "@shared/theme";
 import { Empty, OrderCard, ShopCard } from "@/components/blocks";
@@ -16,7 +16,7 @@ export default function Home() {
   const { colors } = useTheme();
   const open = orders.filter(isOpen);
   const unread = noticesFor(state, "student", student.id).filter((n) => !n.read).length;
-  const shops = state.shops.filter((s) => s.verification === "approved").sort((a, b) => a.distanceKm - b.distanceKm);
+  const shops = state.shops.filter((s) => isActive(s)).sort((a, b) => a.distanceKm - b.distanceKm);
   const week = orders.filter((o) => o.createdAt > Date.now() - 7 * 86_400_000 && o.payment === "paid");
   const pages = week.reduce((n, o) => n + o.items.reduce((m, f) => m + f.pages * f.config.copies, 0), 0);
   const sponsored = state.preferences.sponsored ? state.campaigns.find((c) => c.status === "active") : undefined;

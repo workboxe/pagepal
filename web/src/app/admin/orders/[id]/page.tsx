@@ -39,8 +39,8 @@ export default function OrderDetail() {
               ["Total", money(order.quote.total)],
               ["Shop earnings", money(order.quote.printing)],
               ["Platform fee", `${money(order.quote.platformFee)} (version ${order.quote.feeVersion})`],
-              ["Student", <Link key="st" className="text-primary" href={`/admin/students/${order.studentId}`}>{student?.name}</Link>],
-              ["Shop", <Link key="sh" className="text-primary" href={`/admin/shops/${shop.id}`}>{shop.name}</Link>],
+              ["Student", <Link key="st" className="text-info" href={`/admin/students/${order.studentId}`}>{student?.name}</Link>],
+              ["Shop", <Link key="sh" className="text-info" href={`/admin/shops/${shop.id}`}>{shop.name}</Link>],
               ...(order.reason ? [["Reason", order.reason] as [string, string]] : []),
             ]} />
           </Card>

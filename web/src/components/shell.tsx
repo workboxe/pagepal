@@ -109,7 +109,7 @@ export function Shell({ root, groups, bottom, user, unread, onSignOut, search, a
       {bottom && (
         <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-base-300 bg-base-100 pb-[env(safe-area-inset-bottom)] lg:hidden">
           {bottom.map(({ href, label, icon: Icon, count }) => (
-            <Link key={href} href={href} className={`flex flex-1 flex-col items-center gap-1 py-3 text-xs font-medium ${isActive(pathname, href, root) ? "text-primary" : "text-muted"}`}>
+            <Link key={href} href={href} className={`flex flex-1 flex-col items-center gap-1 py-3 text-xs font-medium ${isActive(pathname, href, root) ? "text-info" : "text-muted"}`}>
               <Icon className="size-6" />
               <span>{label}{count ? ` ${count}` : ""}</span>
             </Link>

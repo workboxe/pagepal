@@ -15,6 +15,9 @@ export const weekHours = (): DayHours[] =>
     enabled: index !== 6,
   }));
 
+// Some shops also open on Sunday afternoon.
+const sundayHours = () => weekHours().map((h) => (h.day === "Sunday" ? { ...h, enabled: true, open: "12:00", close: "20:00" } : h));
+
 export function defaultServices(bw: number, colour: number): Service[] {
   const make = (
     id: string, name: string, category: Service["category"], unit: Service["unit"], price: number,
@@ -47,9 +50,9 @@ export function buildSeed(now: number, autoShop: boolean): State {
 
   const shops: Shop[] = [
     shop("s1", "Quad Prints", "Kemi Adeyemi", demo.shopEmail, "SOPS Complex, ground floor",
-      { distanceKm: 0.4, rating: 4.8, reviews: 212, turnaroundMin: 10 }, 30, 120),
+      { distanceKm: 0.4, rating: 4.8, reviews: 212, turnaroundMin: 10, hours: sundayHours() }, 30, 120),
     shop("s2", "SwiftCopy Press", "Chidi Nwosu", "hello@swiftcopy.example.com", "Student Union Building",
-      { distanceKm: 0.9, rating: 4.6, reviews: 148, turnaroundMin: 15 }, 25, 130),
+      { distanceKm: 0.9, rating: 4.6, reviews: 148, turnaroundMin: 15, hours: sundayHours() }, 25, 130),
     shop("s3", "Lectern Prints", "Bisi Alao", "desk@lectern.example.com", "University Library, ground floor",
       { distanceKm: 1.4, rating: 4.9, reviews: 96, turnaroundMin: 20, intake: "closed" }, 35, 150),
     shop("s4", "Gate House Copies", "Yusuf Danladi", "team@gatehouse.example.com", "Back Gate, Eziobodo",

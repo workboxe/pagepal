@@ -93,7 +93,7 @@ Signing out keeps all progress. Sign in again, or create a new account, and the 
 
 ```
 upload → settings → choose shop → review → pay
-   → waiting for shop (2 minutes while open)
+   → waiting for shop (2 minutes, 8:00 AM to 10:00 PM; queued otherwise)
         → accepted → printing → ready → verified collection → collected
         → rejected or timed out → send to another shop, or refund
 ```
@@ -173,7 +173,7 @@ Checked against the PRD and the mockup notes on 30 November.
 
 | Area | Missing |
 |---|---|
-| Student | Document preview, upload progress and retry, offline notice, written review, activity charts on home |
+| Student | Word and PowerPoint preview (PDF and images work), upload progress and retry, offline notice, written review, activity charts on home |
 | Orders | Quality check step, pickup reminder, scheduled orders and shop recommendations (both PRD "P1") |
 | Support | Photo or file evidence, reopen or appeal, reprint and partial refund outcomes |
 | Shop portal | Logo and photo upload, real document preview, capacity setting, custom date range, completion time and repeat customer figures |
@@ -211,7 +211,7 @@ Sources: [Squad virtual account API](https://docs.squadco.com/Virtual-accounts/a
 
 | Check | Result |
 |---|---|
-| Shared logic script: fees, wallet, timeout, reassign, refund, auto shop, pickup match, withdrawal, sign out and in, approval, closed shop | Passed |
+| Shared logic script: fees, wallet, timeout, reassign, refund, auto shop, pickup match, withdrawal, sign out and in, approval, closed shop, acceptance hours, active shops, page ranges | Passed |
 | Web type check and production build | Passed |
 | Web in a browser: sign in, accept → print → ready → verify → collected | Passed |
 | Admin pages and detail pages opened | Passed, no console errors seen |

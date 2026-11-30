@@ -13,7 +13,7 @@ export function Illustration({ name, size = 112, inverted }: { name: Art; size?:
   if (animation) return <Lottie src={animation} autoplay loop style={{ width: size, height: size }} />;
   const Icon = icons[name];
   return (
-    <span className={`grid place-items-center rounded-full ${inverted ? "bg-primary-content/15 text-primary-content" : "bg-primary/10 text-primary"}`} style={{ width: size, height: size }}>
+    <span className={`grid place-items-center rounded-full ${inverted ? "bg-primary-content/15 text-primary-content" : "bg-primary/10 text-info"}`} style={{ width: size, height: size }}>
       <Icon style={{ width: size * 0.42, height: size * 0.42 }} strokeWidth={1.25} />
     </span>
   );

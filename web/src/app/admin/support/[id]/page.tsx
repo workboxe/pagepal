@@ -47,7 +47,7 @@ export default function Case() {
           <Card title="Context">
             <Rows items={[
               ["From", item.requesterName], ["Category", item.category], ["Opened", dateTime(item.createdAt)],
-              ["Order", order ? <Link key="o" className="text-primary" href={`/admin/orders/${order.id}`}>{order.code}</Link> : "None"],
+              ["Order", order ? <Link key="o" className="text-info" href={`/admin/orders/${order.id}`}>{order.code}</Link> : "None"],
             ]} />
           </Card>
         </div>
