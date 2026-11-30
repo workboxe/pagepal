@@ -13,17 +13,14 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # "shrunk" only compares against code shrinking, so it may fail without stopping the release.
-    continue-on-error: ${{ matrix.name == 'shrunk' }}
     strategy:
       fail-fast: false
       matrix:
         include:
           # The APK people install, for real phone processors.
-          - { name: phone, abis: "arm64-v8a,armeabi-v7a", shrink: false, launch: false }
+          - { name: phone, abis: "arm64-v8a,armeabi-v7a", launch: false }
           # The same code built for the virtual phone, which has an Intel processor.
-          - { name: launch-test, abis: x86_64, shrink: false, launch: true }
-          - { name: shrunk, abis: x86_64, shrink: true, launch: true }
+          - { name: launch-test, abis: x86_64, launch: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,13 +38,9 @@ jobs:
       - name: Create the Android project
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install
-      # Code shrinking is off while we check whether it causes the app to close on launch.
       - name: Build the APK
         working-directory: mobile/android
-        run: >
-          ./gradlew assembleRelease --no-daemon
-          -PreactNativeArchitectures=${{ matrix.abis }}
-          -Pandroid.enableMinifyInReleaseBuilds=${{ matrix.shrink }}
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ matrix.abis }}
       - name: Keep the APK
         if: ${{ !matrix.launch }}
         uses: actions/upload-artifact@v4

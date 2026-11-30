@@ -1,21 +1,12 @@
 import { useEffect, useState } from "react";
-import { Alert, Platform } from "react-native";
+import type { Question } from "./confirm";
 import { Button, Sheet, Txt } from "./ui";
-
-type Question = {
-  title: string; message: string; cancel: string; action: string; destructive?: boolean; onConfirm: () => void;
-};
 
 let show: (question: Question) => void = () => {};
 
-// Phones use the system dialog. Browsers have none that React Native can open, so they get a sheet.
+// Browsers have no dialog that React Native can open, so the question is asked in a sheet.
 export function confirm(question: Question) {
-  if (Platform.OS === "web") return show(question);
-  const { title, message, cancel, action, destructive, onConfirm } = question;
-  Alert.alert(title, message, [
-    { text: cancel, style: "cancel" },
-    { text: action, style: destructive ? "destructive" : "default", onPress: onConfirm },
-  ]);
+  show(question);
 }
 
 export function ConfirmHost() {
