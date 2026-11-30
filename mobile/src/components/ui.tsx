@@ -13,6 +13,7 @@ import { initials } from "@shared/format";
 import type { Tone } from "@shared/labels";
 import { radius } from "@shared/theme";
 import { useTheme } from "@/theme";
+import { column } from "./frame";
 
 export const font = {
   regular: "Inter_400Regular", medium: "Inter_500Medium", semibold: "Inter_600SemiBold", bold: "Inter_700Bold",
@@ -235,7 +236,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(3,7,18,0.55)" }}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
-        <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, 20) }]}>
+        <View style={[styles.sheet, column, { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, 20) }]}>
           <View style={[styles.header, { paddingTop: 20 }]}>
             <View style={styles.headerSide} />
             <Txt size={17} weight="semibold" center style={{ flex: 1 }}>{title}</Txt>
@@ -348,6 +349,9 @@ export function Stepper({ label, value, min = 1, max = 999, onChange }: {
   );
 }
 
+// Browsers colour the thumb of a switched on toggle through a separate prop.
+const webSwitch = Platform.OS === "web" ? { activeThumbColor: "#FFFFFF" } : null;
+
 export function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (value: boolean) => void }) {
   const { colors } = useTheme();
   return (
@@ -356,7 +360,7 @@ export function Toggle({ label, hint, value, onChange }: { label: string; hint?:
         <Txt weight="medium">{label}</Txt>
         {hint && <Txt size={13} muted>{hint}</Txt>}
       </View>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#FFFFFF" />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#FFFFFF" {...webSwitch} />
     </Row>
   );
 }

@@ -15,6 +15,7 @@ const config: ExpoConfig = {
     package: brand.bundleId,
     adaptiveIcon: { foregroundImage: "./assets/brand/adaptive.png", backgroundColor: palette.light.primary },
   },
+  web: { bundler: "metro", output: "single", favicon: "./assets/brand/icon.png" },
   plugins: [
     "expo-router",
     "expo-font",

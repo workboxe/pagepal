@@ -5,6 +5,7 @@ import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onboardingColors, radius } from "@shared/theme";
 import { OnboardingArt, type Slide } from "@/components/onboarding-art";
+import { useAppWidth } from "@/components/frame";
 import { Txt } from "@/components/ui";
 import { useStore } from "@/store";
 
@@ -15,7 +16,10 @@ const slides: { art: Slide; title: string; body: string }[] = [
 ];
 
 export default function Onboarding() {
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
+  const { height } = useWindowDimensions();
+  // Short screens, such as a browser with its toolbars, get a smaller preview.
+  const scale = Math.min(1, Math.max(0.45, (height - 420) / 250));
   const insets = useSafeAreaInsets();
   const { finishOnboarding } = useStore();
   const [page, setPage] = useState(0);
@@ -40,8 +44,10 @@ export default function Onboarding() {
         {slides.map((slide, index) => {
           const theme = onboardingColors[index];
           return (
-            <View key={slide.title} style={{ width, flexGrow: 1, backgroundColor: theme.background, alignItems: "center", justifyContent: "center", paddingHorizontal: 32, gap: 48 }}>
-              <OnboardingArt slide={slide.art} accent={theme.background} />
+            <View key={slide.title} style={{ width, flexGrow: 1, backgroundColor: theme.background, alignItems: "center", justifyContent: "center", paddingHorizontal: 32, gap: 48 * scale }}>
+              <View style={{ height: 250 * scale, justifyContent: "center" }}>
+                <View style={{ transform: [{ scale }] }}><OnboardingArt slide={slide.art} accent={theme.background} /></View>
+              </View>
               <View style={{ gap: 14, alignItems: "center", maxWidth: 320 }}>
                 <Txt size={30} weight="bold" center color={theme.text}>{slide.title}</Txt>
                 <Txt size={16} center color={theme.text} style={{ opacity: 0.85 }}>{slide.body}</Txt>

@@ -8,6 +8,8 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ConfirmHost } from "@/components/confirm";
+import { Frame } from "@/components/frame";
 import { LiveNotices } from "@/components/live-notices";
 import { ToastProvider } from "@/components/ui";
 import { StoreProvider, useStore } from "@/store";
@@ -58,9 +60,12 @@ export default function Layout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <StoreProvider>
-          <ToastProvider>
-            <Navigation />
-          </ToastProvider>
+          <Frame>
+            <ToastProvider>
+              <Navigation />
+              <ConfirmHost />
+            </ToastProvider>
+          </Frame>
         </StoreProvider>
       </ThemeProvider>
     </SafeAreaProvider>

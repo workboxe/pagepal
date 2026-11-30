@@ -1,9 +1,10 @@
 import { router } from "expo-router";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import {
   ChatBubbleLeftRightIcon, Cog6ToothIcon, QuestionMarkCircleIcon, UserCircleIcon, WalletIcon,
 } from "react-native-heroicons/outline";
 import { money } from "@shared/format";
+import { confirm } from "@/components/confirm";
 import { Avatar, Button, Menu, Screen, Stats, Txt } from "@/components/ui";
 import { useStore, useStudent } from "@/store";
 
@@ -28,9 +29,10 @@ export default function Profile() {
         { label: "Settings", icon: Cog6ToothIcon, onPress: () => router.push("/settings") },
         { label: "How it works", icon: QuestionMarkCircleIcon, onPress: () => router.push("/help") },
       ]} />
-      <Button label="Sign out" variant="outline" onPress={() => Alert.alert("Sign out", "Your demo data stays on this phone.", [
-        { text: "Stay" }, { text: "Sign out", style: "destructive", onPress: () => dispatch({ type: "signOut" }) },
-      ])} />
+      <Button label="Sign out" variant="outline" onPress={() => confirm({
+        title: "Sign out", message: "Your demo data stays on this device.",
+        cancel: "Stay", action: "Sign out", destructive: true, onConfirm: () => dispatch({ type: "signOut" }),
+      })} />
     </Screen>
   );
 }

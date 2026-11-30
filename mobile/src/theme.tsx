@@ -18,7 +18,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const apply = (value: Appearance) => {
     setValue(value);
     // Keeps native alerts and keyboards in step with the chosen theme.
-    DeviceAppearance.setColorScheme(value === "system" ? "unspecified" : value);
+    // Browsers have no such setting, so the method is missing there.
+    DeviceAppearance.setColorScheme?.(value === "system" ? "unspecified" : value);
   };
 
   useEffect(() => {

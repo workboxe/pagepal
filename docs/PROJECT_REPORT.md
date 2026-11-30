@@ -11,7 +11,7 @@ A campus print-ordering product, piloting at one school. A student sends a file 
 
 | Surface | Who | Built with | Folder |
 |---|---|---|---|
-| Mobile app | Students | Expo SDK 58, React Native, Expo Router | `mobile/` |
+| Mobile app (also builds for the web) | Students | Expo SDK 58, React Native, Expo Router | `mobile/` |
 | Shop portal (installable web app) | Shop owners and staff | Next.js 16, Tailwind, DaisyUI | `web/` at `/shop` |
 | Admin portal | Platform team | same Next.js app | `web/` at `/admin` |
 | Shared | all | plain TypeScript, no dependencies | `shared/` |
@@ -219,6 +219,7 @@ Sources: [Squad virtual account API](https://docs.squadco.com/Virtual-accounts/a
 | Dark and light themes | Spot checked |
 | Mobile type check, `expo-doctor` (20/20), iOS and Android bundles | Passed |
 | Mobile screens in a browser preview after the 30 November redesign | Main flow checked in dark theme |
+| Student web build: onboarding, sign in, upload with a sample file, pay, refund, receipt, theme, phone and desktop widths | Passed in a browser. Choosing a real file, the print dialog and iPhone Safari not checked |
 | **Mobile app on a real phone or simulator** | **Not confirmed here** |
 
 ## 13. Still to do

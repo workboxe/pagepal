@@ -1,5 +1,5 @@
-import { Alert } from "react-native";
 import { brand } from "@shared/data";
+import { confirm } from "@/components/confirm";
 import { Button, Card, Screen, Section, Segmented, Toggle, Txt } from "@/components/ui";
 import { useStore } from "@/store";
 import { useTheme } from "@/theme";
@@ -25,9 +25,10 @@ export default function Settings() {
       <Section title="Demo">
         <Card style={{ gap: 20 }}>
           <Toggle label="Shop responds by itself" hint="New orders move along on their own. Turn off to try timeouts and rejections." value={prefs.autoShop} onChange={(autoShop) => set({ autoShop })} />
-          <Button label="Reset demo data" variant="danger" onPress={() => Alert.alert("Reset demo data", "Your orders on this phone are replaced with the samples and you are signed out.", [
-            { text: "Keep" }, { text: "Reset", style: "destructive", onPress: () => dispatch({ type: "reset" }) },
-          ])} />
+          <Button label="Reset demo data" variant="danger" onPress={() => confirm({
+            title: "Reset demo data", message: "Your orders on this device are replaced with the samples and you are signed out.",
+            cancel: "Keep", action: "Reset", destructive: true, onConfirm: () => dispatch({ type: "reset" }),
+          })} />
         </Card>
       </Section>
       <Txt size={13} muted center>{brand.name} {brand.version}</Txt>

@@ -1,7 +1,5 @@
-import * as Print from "expo-print";
 import { router, useLocalSearchParams } from "expo-router";
-import * as Sharing from "expo-sharing";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { ArrowDownTrayIcon, ChatBubbleLeftRightIcon, StarIcon } from "react-native-heroicons/outline";
 import { StarIcon as StarSolid } from "react-native-heroicons/solid";
 import QRCode from "react-native-qrcode-svg";
@@ -12,9 +10,11 @@ import { activeFee, missingOptions, quote, specLine } from "@shared/pricing";
 import type { Order } from "@shared/types";
 import { radius } from "@shared/theme";
 import { Countdown, Empty, ShopCard } from "@/components/blocks";
+import { confirm } from "@/components/confirm";
 import { Illustration } from "@/components/illustration";
 import { Button, Card, Detail, ProgressBar, Row, Screen, Section, Status, Txt, useToast } from "@/components/ui";
 import { receiptHtml } from "@/lib/receipt";
+import { saveReceipt } from "@/lib/save-receipt";
 import { useStore, useStudent } from "@/store";
 import { useTheme } from "@/theme";
 
@@ -31,15 +31,15 @@ export default function OrderDetail() {
   const when = (status: string) => [...order.events].reverse().find((e) => e.status === status)?.at;
   const next = order.status === "ready" ? { to: "completed" as const, label: "Confirm collection" } : shopActions[order.status];
 
-  const cancel = () => Alert.alert("Cancel order", order.payment === "paid" ? "Your payment will be refunded." : "This cannot be undone.", [
-    { text: "Keep order" },
-    { text: "Cancel order", style: "destructive", onPress: () => dispatch({ type: "move", orderId: order.id, to: "cancelled", by: "student", actor: "You" }) },
-  ]);
+  const cancel = () => confirm({
+    title: "Cancel order", message: order.payment === "paid" ? "Your payment will be refunded." : "This cannot be undone.",
+    cancel: "Keep order", action: "Cancel order", destructive: true,
+    onConfirm: () => dispatch({ type: "move", orderId: order.id, to: "cancelled", by: "student", actor: "You" }),
+  });
 
   const receipt = async () => {
-    const { uri } = await Print.printToFileAsync({ html: receiptHtml(order, shop.name, student.name) });
-    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: "application/pdf" });
-    else toast("Sharing is not available on this device");
+    const saved = await saveReceipt(receiptHtml(order, shop.name, student.name));
+    if (!saved) toast("Sharing is not available on this device");
   };
 
   return (
@@ -167,9 +167,10 @@ function Reassign({ order }: { order: Order }) {
     if (order.paidWith === "wallet" && difference > balance) return toast("Add money to your wallet to cover the difference");
     const change = difference === 0 ? "The price stays the same."
       : difference > 0 ? `You will pay ${money(difference)} more.` : `${money(-difference)} comes back to you.`;
-    Alert.alert(`Send to ${name}`, change, [
-      { text: "Not yet" }, { text: "Send order", onPress: () => dispatch({ type: "reassign", orderId: order.id, shopId }) },
-    ]);
+    confirm({
+      title: `Send to ${name}`, message: change, cancel: "Not yet", action: "Send order",
+      onConfirm: () => dispatch({ type: "reassign", orderId: order.id, shopId }),
+    });
   };
 
   return (
@@ -179,10 +180,11 @@ function Reassign({ order }: { order: Order }) {
         return <ShopCard key={shop.id} shop={shop} price={total} onPress={() => choose(shop.id, shop.name, total)} />;
       })}
       {!others.length && <Txt muted>No other open shop offers these options right now.</Txt>}
-      <Button label={`Refund ${money(order.quote.total)}`} variant="danger" onPress={() => Alert.alert("Request refund",
-        order.paidWith === "wallet" ? "The money returns to your wallet." : "The money returns to the account you paid from.", [
-        { text: "Not yet" }, { text: "Refund", onPress: () => dispatch({ type: "refund", orderId: order.id, actor: "You" }) },
-      ])} />
+      <Button label={`Refund ${money(order.quote.total)}`} variant="danger" onPress={() => confirm({
+        title: "Request refund", cancel: "Not yet", action: "Refund",
+        message: order.paidWith === "wallet" ? "The money returns to your wallet." : "The money returns to the account you paid from.",
+        onConfirm: () => dispatch({ type: "refund", orderId: order.id, actor: "You" }),
+      })} />
     </Section>
   );
 }
