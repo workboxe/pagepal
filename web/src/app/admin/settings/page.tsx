@@ -15,7 +15,7 @@ export default function Settings() {
   const [config, setConfig] = useState(state.config);
   const [resetting, setResetting] = useState(false);
   const canEdit = admin.role === "super" || admin.role === "operations";
-  const number = (key: "maxUploadMb" | "acceptSeconds" | "reminderSeconds" | "retentionDays", label: string) => (
+  const number = (key: "maxUploadMb" | "retentionDays", label: string) => (
     <Field label={label}>
       <input required type="number" min={1} className="input" value={config[key] || ""} onChange={(e) => setConfig({ ...config, [key]: Number(e.target.value) })} />
     </Field>
@@ -36,8 +36,6 @@ export default function Settings() {
                 <Switch label="Require app update" hint="Older app versions must update" checked={config.forceUpdate} onChange={(forceUpdate) => setConfig({ ...config, forceUpdate })} />
                 <Field label="Minimum app version"><input required className="input" value={config.minVersion} onChange={(e) => setConfig({ ...config, minVersion: e.target.value })} /></Field>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {number("acceptSeconds", "Seconds to accept an order")}
-                  {number("reminderSeconds", "Reminder after seconds")}
                   {number("maxUploadMb", "Largest upload in MB")}
                   {number("retentionDays", "Keep documents for days")}
                 </div>

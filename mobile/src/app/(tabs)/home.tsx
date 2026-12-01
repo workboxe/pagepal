@@ -37,7 +37,7 @@ export default function Home() {
       </Card>
 
       <Stats items={[
-        { label: "Wallet", value: wallet ? money(balance) : "Set up", onPress: () => router.push("/wallet") },
+        { label: "Wallet", value: wallet || balance.total ? money(balance.available) : "Set up", onPress: () => router.push("/wallet") },
         { label: "In progress", value: String(open.length), onPress: () => router.push("/orders") },
         { label: "Pages this week", value: String(pages) },
       ]} />

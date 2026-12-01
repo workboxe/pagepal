@@ -1,4 +1,4 @@
-import type { AdminRole, CaseStatus, OrderStatus, PaymentStatus, Priority, StaffRole, Verification, Intake } from "./types";
+import type { AdminRole, CaseStatus, LedgerKind, OrderStatus, PaymentStatus, Priority, StaffRole, Verification, Intake } from "./types";
 
 export type Tone = "neutral" | "info" | "warning" | "success" | "danger";
 type Label = { text: string; tone: Tone };
@@ -11,16 +11,27 @@ export const orderStatus: Record<OrderStatus, Label> = {
   ready: { text: "Ready for pickup", tone: "success" },
   completed: { text: "Collected", tone: "neutral" },
   rejected: { text: "Rejected", tone: "danger" },
-  expired: { text: "Timed out", tone: "danger" },
   cancelled: { text: "Cancelled", tone: "neutral" },
 };
 
 export const paymentStatus: Record<PaymentStatus, Label> = {
   unpaid: { text: "Unpaid", tone: "warning" },
   pending: { text: "Confirming", tone: "warning" },
+  reserved: { text: "Reserved", tone: "info" },
   paid: { text: "Paid", tone: "success" },
+  released: { text: "Released", tone: "neutral" },
   failed: { text: "Failed", tone: "danger" },
   refunded: { text: "Refunded", tone: "neutral" },
+};
+
+export const ledgerKind: Record<LedgerKind, string> = {
+  funding: "Money added",
+  reserve: "Reserved for order",
+  release: "Released to wallet",
+  debit: "Paid for order",
+  refund: "Refund",
+  payable: "Owed to shop",
+  fee: "Platform fee",
 };
 
 export const verification: Record<Verification, Label> = {

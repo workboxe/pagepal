@@ -19,7 +19,7 @@ export default function Analytics() {
     const ready = o.events.find((e) => e.status === "ready");
     return ready ? (ready.at - o.createdAt) / 60000 : 0;
   });
-  const missed = count("rejected") + count("expired");
+  const rejected = count("rejected");
   const students = tally(list, (o) => o.studentId);
   const files = list.flatMap((o) => o.items);
   const hours = Array.from({ length: 8 }, (_, i) => 7 + i * 2);
@@ -33,7 +33,7 @@ export default function Analytics() {
         { label: "Orders", value: list.length },
         { label: "Sales", value: money(printSales(list)) },
         { label: "Average order", value: money(paid.length ? Math.round(printSales(list) / paid.length) : 0) },
-        { label: "Acceptance", value: percent(list.length - missed, list.length) },
+        { label: "Acceptance", value: percent(list.length - rejected, list.length) },
         { label: "Average time to ready", value: minutes.length ? `${Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length)} min` : "No data" },
         { label: "Repeat students", value: students.filter((s) => s.value > 1).length },
       ]} />

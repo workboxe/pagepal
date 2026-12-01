@@ -1,8 +1,7 @@
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { MapPinIcon, StarIcon } from "react-native-heroicons/outline";
-import { countdown, dateTime, money } from "@shared/format";
+import { dateTime, money } from "@shared/format";
 import { orderStatus } from "@shared/labels";
 import { isActive, progress } from "@shared/orders";
 import { basicRates, pageRates } from "@shared/pricing";
@@ -43,33 +42,21 @@ export function OrderCard({ order }: { order: Order }) {
       {running && <ProgressBar value={progress[order.status]} />}
       <Row style={{ justifyContent: "space-between", borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 }}>
         <Status label={orderStatus[order.status]} />
-        {order.status === "submitted" && order.acceptBy
-          ? <Countdown until={order.acceptBy} size={13} />
-          : <Txt size={13} muted>{dateTime(order.createdAt)}</Txt>}
+        <Txt size={13} muted>{dateTime(order.createdAt)}</Txt>
       </Row>
     </Card>
   );
 }
 
-export function Countdown({ until, size = 14 }: { until: number; size?: number }) {
-  const { colors } = useTheme();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return <Txt size={size} weight="semibold" color={until - now <= 60_000 ? colors.danger : colors.warning}>{countdown(until, now)}</Txt>;
-}
-
-export function ShopCard({ shop, total, files, note, onPress }: {
-  shop: Shop; total?: number; files?: DocumentItem[]; note?: string; onPress: () => void;
+export function ShopCard({ shop, total, files, note, selected, onPress }: {
+  shop: Shop; total?: number; files?: DocumentItem[]; note?: string; selected?: boolean; onPress: () => void;
 }) {
   const { colors } = useTheme();
   const rates = files ? pageRates(shop, files) : basicRates(shop);
   const active = isActive(shop);
   const cell = { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 } as const;
   return (
-    <Card onPress={onPress}>
+    <Card onPress={onPress} style={selected ? { borderColor: colors.primary, borderWidth: 2 } : undefined}>
       <Row>
         <Avatar name={shop.name} size={44} />
         <View style={{ flex: 1, gap: 2 }}>

@@ -29,7 +29,7 @@ export default function Finance() {
       </PageHeader>
       <Stats items={[
         { label: "Available", value: money(balance.available), hint: "From collected orders" },
-        { label: "Pending", value: money(balance.pending), hint: "Paid, not yet collected" },
+        { label: "Pending", value: money(balance.pending), hint: "Accepted, not yet collected" },
         { label: "Processing", value: money(balance.processing) },
         { label: "Paid out", value: money(balance.paidOut) },
         { label: "Total earned", value: money(balance.earned) },
@@ -40,7 +40,7 @@ export default function Finance() {
       </Card>
       <Tabs value={tab} onChange={setTab} items={[{ id: "earnings", label: "Earnings" }, { id: "withdrawals", label: "Withdrawals" }]} />
       {tab === "earnings" ? (
-        <DataTable key="earnings" rows={orders.filter((o) => o.payment === "paid" && !["rejected", "expired"].includes(o.status))} empty="No earnings yet"
+        <DataTable key="earnings" rows={orders.filter((o) => o.payment === "paid")} empty="No earnings yet"
           href={(o) => `/shop/orders/${o.id}`} columns={[
             { head: "Order", cell: (o) => <span className="font-semibold">{o.code}</span> },
             { head: "Date", cell: (o) => dateTime(o.createdAt) },

@@ -1,5 +1,6 @@
 "use dom";
 import { useEffect, useRef, useState } from "react";
+import { pagesIn } from "../../../shared/pricing";
 import { openPdf, type Pdf } from "../lib/open-pdf";
 import { domScreen, pill, type DomColors } from "./dom-style";
 
@@ -15,6 +16,8 @@ export default function PdfPages({ data, selected, colors, onChange }: Props) {
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState(() => new Set(selected));
   const [large, setLarge] = useState(0);
+  const [range, setRange] = useState("");
+  const [badRange, setBadRange] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -44,6 +47,12 @@ export default function PdfPages({ data, selected, colors, onChange }: Props) {
     choose(next);
   };
 
+  const applyRange = () => {
+    const wanted = range.trim() ? pagesIn(range, total) : [];
+    setBadRange(!wanted.length);
+    if (wanted.length) choose(new Set(wanted));
+  };
+
   const screen = domScreen(colors);
 
   if (failed) return <div style={screen}><p style={{ textAlign: "center", padding: 32 }}>This PDF could not be opened. It may be damaged or locked with a password.</p></div>;
@@ -57,6 +66,12 @@ export default function PdfPages({ data, selected, colors, onChange }: Props) {
           <button style={pill(colors)} onClick={() => choose(new Set(pages))}>Select all</button>
           <button style={pill(colors)} onClick={() => choose(new Set())}>Clear</button>
         </div>
+        <form style={{ display: "flex", justifyContent: "center", gap: 8, padding: "0 16px 12px" }} onSubmit={(e) => { e.preventDefault(); applyRange(); }}>
+          <input aria-label="Page range" placeholder="Range, like 2-5, 8" value={range} onChange={(e) => { setRange(e.target.value); setBadRange(false); }}
+            style={{ ...pill(colors), flex: 1, minWidth: 0, maxWidth: 220, fontWeight: 400, cursor: "text" }} />
+          <button type="submit" style={{ ...pill(colors), whiteSpace: "nowrap" }}>Select range</button>
+        </form>
+        {badRange && <p style={{ textAlign: "center", margin: "0 16px 12px", fontSize: 13 }}>Enter pages between 1 and {total}.</p>}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 16, padding: "0 16px 24px" }}>
           {pages.map((page) => {
             const on = picked.has(page);

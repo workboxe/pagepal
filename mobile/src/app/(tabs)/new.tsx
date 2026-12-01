@@ -52,7 +52,7 @@ export default function Upload() {
   const counting = files.some((f) => isPdf(f) && f.uri && !f.counted && !unread.includes(f.id));
 
   return (
-    <Screen title="New print" center={!files.length} footer={files.length ? <Button label={counting ? "Counting pages" : "Continue to print settings"} variant="accent" disabled={counting} onPress={() => router.push("/print/settings")} /> : undefined}>
+    <Screen title="New print" center={!files.length} footer={files.length ? <Button label={counting ? "Counting pages" : "Choose a print shop"} variant="accent" disabled={counting} onPress={() => router.push("/print/shop")} /> : undefined}>
       <Pressable accessibilityRole="button" onPress={pick}
         style={({ pressed }) => ({ alignItems: "center", gap: 16, paddingHorizontal: 32, paddingVertical: files.length ? 24 : 48, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 })}>
         {files.length ? <PlusIcon size={28} color={colors.primary} /> : <Illustration name="upload" />}

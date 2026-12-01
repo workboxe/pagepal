@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { money } from "@shared/format";
+import { dateTime, money } from "@shared/format";
 import { orderStatus, paymentStatus } from "@shared/labels";
 import { canMove } from "@shared/orders";
 import { studentById } from "@shared/store";
@@ -22,12 +22,16 @@ export default function OrderDetail() {
   const student = studentById(state, order.studentId);
   const shop = state.shops.find((s) => s.id === order.shopId)!;
   const cancellable = canMove(order, "cancelled", "admin");
+  const amount = money(order.quote.total);
+  // What cancelling or refunding does depends on where the money is.
+  const outcome = order.payment === "paid" ? `${amount} goes back to ${student?.name}'s wallet.`
+    : order.payment === "reserved" ? `The reserved ${amount} is released to ${student?.name}'s wallet.` : "No money has been taken.";
 
   return (
     <>
       <PageHeader title={order.code} back="/admin/orders">
         {order.payment === "paid" && !cancellable && <button className="btn" onClick={() => setAction("refund")}>Refund</button>}
-        {cancellable && <button className="btn btn-error btn-outline" onClick={() => setAction("cancel")}>Cancel and refund</button>}
+        {cancellable && <button className="btn btn-error btn-outline" onClick={() => setAction("cancel")}>Cancel order</button>}
       </PageHeader>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-4">
@@ -35,7 +39,8 @@ export default function OrderDetail() {
             <Rows items={[
               ["Status", <Status key="s" label={orderStatus[order.status]} />],
               ["Payment", <Status key="p" label={paymentStatus[order.payment]} />],
-              ["Paid with", order.paidWith === "wallet" ? "Wallet" : order.paidWith ? "Card or transfer" : "Not paid"],
+              ["Funded by", order.paidWith === "wallet" ? "Wallet balance" : order.paidWith ? "Card or transfer" : "Not paid"],
+              ...(order.readyBy ? [["Ready by", dateTime(order.readyBy)] as [string, string]] : []),
               ["Total", money(order.quote.total)],
               ["Shop earnings", money(order.quote.printing)],
               ["Platform fee", `${money(order.quote.platformFee)} (version ${order.quote.feeVersion})`],
@@ -51,8 +56,8 @@ export default function OrderDetail() {
       </div>
       <Confirm open={!!action} danger onClose={() => setAction(null)}
         title={action === "cancel" ? "Cancel order" : "Refund order"}
-        body={`${money(order.quote.total)} goes back to ${student?.name}.`}
-        action={action === "cancel" ? "Cancel and refund" : "Refund"}
+        body={outcome}
+        action={action === "cancel" ? "Cancel order" : "Refund"}
         onConfirm={() => {
           if (action === "cancel") dispatch({ type: "move", orderId: order.id, to: "cancelled", by: "admin", actor, reason: "Cancelled by support" });
           else dispatch({ type: "refund", orderId: order.id, actor });

@@ -2,9 +2,9 @@ import Link from "next/link";
 import { brand } from "@shared/data";
 
 const topics = [
-  ["How an order moves", "A paid order arrives in New orders. From 8:00 AM to 10:00 PM you have 2 minutes to accept it. Orders sent at other times wait in your queue. Then start printing and mark it ready."],
+  ["How an order moves", "A paid order arrives in New orders and waits until you accept or reject it. When you accept, give the time it will be ready. Then start printing and mark it ready."],
   ["Handing over prints", "Open Pickup and enter the username, order number or pickup code. The collect button only works for a verified match."],
-  ["If you cannot print", "Reject the order with a reason. The student chooses another shop or takes a refund."],
+  ["If you cannot print", "Reject the order with a reason. The reserved money returns to the student, who chooses another shop."],
   ["Earnings and withdrawals", "Printing charges become available once an order is collected. Withdraw them to your saved bank account."],
   ["Verification", "New shops are reviewed before they can receive orders."],
 ];

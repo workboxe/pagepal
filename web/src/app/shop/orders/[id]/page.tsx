@@ -1,12 +1,13 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { money } from "@shared/format";
+import { dateTime, money } from "@shared/format";
 import { orderStatus, paymentStatus } from "@shared/labels";
+import { readyEstimate } from "@shared/orders";
 import { studentById } from "@shared/store";
 import { Breakdown, Documents, Timeline } from "@/components/order";
 import { useStore } from "@/components/providers";
-import { Countdown, OrderActions, useShop } from "@/components/shop";
+import { OrderActions, useShop } from "@/components/shop";
 import { Card, Empty, PageHeader, Rows, Status } from "@/components/ui";
 import Link from "next/link";
 
@@ -25,7 +26,7 @@ export default function OrderDetail() {
       </PageHeader>
       <div className="surface flex flex-wrap items-center gap-x-8 gap-y-3 p-6">
         <Status label={orderStatus[order.status]} className="text-base" />
-        {order.status === "submitted" && order.acceptBy && <Countdown until={order.acceptBy} />}
+        {readyEstimate(order) && <span className="text-sm font-medium">Ready by {dateTime(order.readyBy!)}</span>}
         <span className="text-sm text-muted">Payment <Status label={paymentStatus[order.payment]} /></span>
         <span className="ml-auto text-2xl font-semibold">{money(order.quote.printing)}</span>
         {order.reason && <p className="w-full text-sm text-muted">{order.reason}</p>}

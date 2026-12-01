@@ -38,7 +38,7 @@ export default function Profile() {
             {input("phone", "Phone", "tel")}
             {input("email", "Email", "email")}
             {input("location", "Location on campus")}
-            <Field label="Usual turnaround in minutes" hint="Students see a ready time only after you accept">
+            <Field label="Usual turnaround in minutes" hint="Suggests the ready time when you accept an order">
               <input type="number" required min={1} className="input" value={form.turnaroundMin || ""} onChange={(e) => set({ turnaroundMin: Number(e.target.value) })} />
             </Field>
           </div>

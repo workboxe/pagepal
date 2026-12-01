@@ -2,7 +2,7 @@ import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { money, plural, uid } from "@shared/format";
-import { isActive, queueNote, clockRuns } from "@shared/orders";
+import { isActive } from "@shared/orders";
 import { activeFee, missingOptions, pageRates, quote, specLine } from "@shared/pricing";
 import { PageRates } from "@/components/blocks";
 import { Button, Card, Detail, Input, Row, Screen, Section, Txt } from "@/components/ui";
@@ -11,7 +11,7 @@ import { useTheme } from "@/theme";
 
 export default function Checkout() {
   const { state, dispatch } = useStore();
-  const { student } = useStudent();
+  const { student, balance } = useStudent();
   const { colors } = useTheme();
   const { files, shopId, note } = state.draft;
   const shop = state.shops.find((s) => s.id === shopId);
@@ -20,17 +20,19 @@ export default function Checkout() {
   if (placed) return null;
   if (!files.length) return <Redirect href="/new" />;
   if (!shop) return <Redirect href="/print/shop" />;
+  // A new shop may not offer the saved settings.
+  if (missingOptions(shop, files).length) return <Redirect href="/print/settings" />;
   const price = quote(shop, files, activeFee(state.fees));
-  const missing = missingOptions(shop, files);
   const blocked = state.config.maintenance ? "Ordering is paused for maintenance"
     : student.status === "suspended" ? "Your account is suspended. Contact support."
-    : !isActive(shop) ? "This shop is not active right now. Choose another."
-    : missing.length ? `This shop does not offer ${missing.join(", ")}` : "";
+    : !isActive(shop) ? "This shop is not active right now. Choose another." : "";
 
   return (
     <Screen back title="Review order" footer={
       <>
         <Detail strong label="Total" value={money(price.total)} />
+        <Detail label="Available in wallet" value={money(balance.available)} />
+        <Txt size={13} muted center>The total is held until the shop accepts. If it rejects, the money is yours to use again.</Txt>
         {!!blocked && <Txt size={13} color={colors.danger}>{blocked}</Txt>}
         <Button label="Continue to payment" variant="accent" disabled={!!blocked} onPress={() => {
           const id = uid("o");
@@ -45,12 +47,11 @@ export default function Checkout() {
         <Row style={{ justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>
             <Txt size={17} weight="semibold">{shop.name}</Txt>
-            <Txt size={13} muted>You will see a ready time once the shop accepts.</Txt>
+            <Txt size={13} muted>The shop gives a ready time when it accepts.</Txt>
           </View>
           <Button small variant="outline" label="Change" onPress={() => router.push("/print/shop")} />
         </Row>
         <PageRates rates={pageRates(shop, files)} />
-        {isActive(shop) && !clockRuns(shop, Date.now()) && <Txt size={13} muted center>{queueNote(shop)}</Txt>}
       </Card>
       <Section title={plural(files.length, "document")} action="Edit" onAction={() => router.push("/print/settings")}>
         {files.map((f) => (

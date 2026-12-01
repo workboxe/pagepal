@@ -5,11 +5,11 @@ import { StarIcon as StarSolid } from "react-native-heroicons/solid";
 import QRCode from "react-native-qrcode-svg";
 import { dateTime, money } from "@shared/format";
 import { orderStatus, paymentStatus } from "@shared/labels";
-import { canMove, isActive, progress, queueNote, readyEstimate, shopActions, timeline } from "@shared/orders";
-import { activeFee, missingOptions, quote, specLine } from "@shared/pricing";
+import { canMove, progress, readyEstimate, shopActions, timeline } from "@shared/orders";
+import { specLine } from "@shared/pricing";
 import type { Order } from "@shared/types";
 import { radius } from "@shared/theme";
-import { Countdown, Empty, ShopCard } from "@/components/blocks";
+import { Empty } from "@/components/blocks";
 import { confirm } from "@/components/confirm";
 import { Illustration } from "@/components/illustration";
 import { Button, Card, Detail, ProgressBar, Row, Screen, Section, Status, Txt, useToast } from "@/components/ui";
@@ -27,13 +27,12 @@ export default function OrderDetail() {
   const order = state.orders.find((o) => o.id === id && o.studentId === student.id);
   if (!order) return <Screen back center><Empty title="This order was not found" /></Screen>;
   const shop = state.shops.find((s) => s.id === order.shopId)!;
-  const stuck = (order.status === "rejected" || order.status === "expired") && order.payment === "paid";
-  const readyAt = readyEstimate(order, shop);
+  const readyAt = readyEstimate(order);
   const when = (status: string) => [...order.events].reverse().find((e) => e.status === status)?.at;
   const next = order.status === "ready" ? { to: "completed" as const, label: "Confirm collection" } : shopActions[order.status];
 
   const cancel = () => confirm({
-    title: "Cancel order", message: order.payment === "paid" ? "Your payment will be refunded." : "This cannot be undone.",
+    title: "Cancel order", message: order.payment === "reserved" ? `${money(order.quote.total)} returns to your available balance.` : "This cannot be undone.",
     cancel: "Keep order", action: "Cancel order", destructive: true,
     onConfirm: () => dispatch({ type: "move", orderId: order.id, to: "cancelled", by: "student", actor: "You" }),
   });
@@ -54,12 +53,12 @@ export default function OrderDetail() {
 
       <Card style={{ alignItems: "stretch" }}>
         <View style={{ alignItems: "center" }}><Status size={20} label={orderStatus[order.status]} /></View>
-        {order.status === "submitted" && order.acceptBy && (
-          <View style={{ alignItems: "center", gap: 2 }}><Countdown until={order.acceptBy} size={30} /><Txt size={13} muted>Time left for the shop to accept</Txt></View>
+        {order.status === "submitted" && (
+          <Txt muted center>{shop.name} will accept or reject your order. {money(order.quote.total)} is reserved until then.</Txt>
         )}
-        {order.status === "submitted" && !order.acceptBy && <Txt muted center>{queueNote(shop)}</Txt>}
         {!!readyAt && <Txt weight="medium" center>Ready by about {dateTime(readyAt)}</Txt>}
         {!!order.reason && <Txt muted center>{order.reason}</Txt>}
+        {order.status === "rejected" && <Txt center>{money(order.quote.total)} is back in your available balance.</Txt>}
         {["submitted", "accepted", "printing", "ready"].includes(order.status) && <ProgressBar value={progress[order.status]} />}
         {order.status === "awaiting_payment" && <Button label="Pay now" variant="accent" onPress={() => router.push(`/pay/${order.id}`)} />}
       </Card>
@@ -75,7 +74,7 @@ export default function OrderDetail() {
         </Card>
       )}
 
-      {stuck && <Reassign order={order} />}
+      {order.status === "rejected" && <Resend order={order} />}
 
       <Section title="Progress">
         <Card style={{ gap: 0 }}>
@@ -138,14 +137,17 @@ export default function OrderDetail() {
           <Button label="Get help" variant="outline" style={{ flex: 1 }} icon={(c) => <ChatBubbleLeftRightIcon size={18} color={c} />}
             onPress={() => router.push({ pathname: "/support/new", params: { orderId: order.id } })} />
         </Row>
-        {canMove(order, "cancelled", "student") && order.status !== "awaiting_payment" && <Button label="Cancel order" variant="danger" onPress={cancel} />}
+        {order.status === "submitted" && canMove(order, "cancelled", "student") && <Button label="Cancel order" variant="danger" onPress={cancel} />}
       </View>
 
       {next && (
         <Section title="Demo controls">
           <Card>
             <Txt size={13} muted>These stand in for the shop while there is no live connection.</Txt>
-            <Button small variant="outline" label={next.label} onPress={() => dispatch({ type: "move", orderId: order.id, to: next.to, by: "shop", actor: shop.name })} />
+            <Button small variant="outline" label={next.label} onPress={() => dispatch({
+              type: "move", orderId: order.id, to: next.to, by: "shop", actor: shop.name,
+              readyBy: next.to === "accepted" ? Date.now() + shop.turnaroundMin * 60_000 : undefined,
+            })} />
             {order.status === "submitted" && (
               <Button small variant="outline" label="Reject order" onPress={() => dispatch({ type: "move", orderId: order.id, to: "rejected", by: "shop", actor: shop.name, reason: "Printer unavailable" })} />
             )}
@@ -156,36 +158,21 @@ export default function OrderDetail() {
   );
 }
 
-function Reassign({ order }: { order: Order }) {
+// Choosing another shop goes through the usual steps again with the same files.
+function Resend({ order }: { order: Order }) {
   const { state, dispatch } = useStore();
-  const { balance } = useStudent();
-  const toast = useToast();
-  const rule = activeFee(state.fees);
-  const others = state.shops.filter((s) => s.id !== order.shopId && isActive(s) && !missingOptions(s, order.items).length);
-
-  const choose = (shopId: string, name: string, total: number) => {
-    const difference = total - order.quote.total;
-    if (order.paidWith === "wallet" && difference > balance) return toast("Add money to your wallet to cover the difference");
-    const change = difference === 0 ? "The price stays the same."
-      : difference > 0 ? `You will pay ${money(difference)} more.` : `${money(-difference)} comes back to you.`;
-    confirm({
-      title: `Send to ${name}`, message: change, cancel: "Not yet", action: "Send order",
-      onConfirm: () => dispatch({ type: "reassign", orderId: order.id, shopId }),
-    });
+  const start = () => {
+    dispatch({ type: "resubmit", orderId: order.id });
+    router.push("/print/shop");
   };
-
+  // Starting again takes the place of any files waiting in New print.
+  const choose = () => (state.draft.files.length && state.draft.replaces !== order.id
+    ? confirm({ title: "Replace your new print", message: "The files waiting in New print are removed.", cancel: "Keep them", action: "Continue", onConfirm: start })
+    : start());
   return (
-    <Section title="Choose another shop or take a refund">
-      {others.map((shop) => {
-        const total = quote(shop, order.items, rule).total;
-        return <ShopCard key={shop.id} shop={shop} files={order.items} total={total} onPress={() => choose(shop.id, shop.name, total)} />;
-      })}
-      {!others.length && <Txt muted>No other active shop offers these options right now.</Txt>}
-      <Button label={`Refund ${money(order.quote.total)}`} variant="danger" onPress={() => confirm({
-        title: "Request refund", cancel: "Not yet", action: "Refund",
-        message: order.paidWith === "wallet" ? "The money returns to your wallet." : "The money returns to the account you paid from.",
-        onConfirm: () => dispatch({ type: "refund", orderId: order.id, actor: "You" }),
-      })} />
-    </Section>
+    <View style={{ gap: 10 }}>
+      <Button label="Choose another shop" variant="accent" onPress={choose} />
+      <Button label="Close order" variant="ghost" onPress={() => dispatch({ type: "move", orderId: order.id, to: "cancelled", by: "student", actor: "You" })} />
+    </View>
   );
 }

@@ -11,7 +11,6 @@ import { useStore, useStudent } from "@/store";
 export default function Profile() {
   const { dispatch } = useStore();
   const { student, orders, wallet, balance } = useStudent();
-  const spent = orders.filter((o) => o.payment === "paid").reduce((n, o) => n + o.quote.total, 0);
   return (
     <Screen title="Profile">
       <View style={{ alignItems: "center", gap: 12 }}>
@@ -21,10 +20,10 @@ export default function Profile() {
           <Txt size={14} muted center>@{student.username}</Txt>
         </View>
       </View>
-      <Stats items={[{ label: "Orders", value: String(orders.length) }, { label: "Spent", value: money(spent) }]} />
+      <Stats items={[{ label: "Orders", value: String(orders.length) }, { label: "Spent", value: money(balance.spent) }]} />
       <Menu items={[
         { label: "Account details", icon: UserCircleIcon, onPress: () => router.push("/account") },
-        { label: "Wallet", hint: wallet ? money(balance) : "Not set up", icon: WalletIcon, onPress: () => router.push("/wallet") },
+        { label: "Wallet", hint: wallet || balance.total ? money(balance.available) : "Not set up", icon: WalletIcon, onPress: () => router.push("/wallet") },
         { label: "Support", icon: ChatBubbleLeftRightIcon, onPress: () => router.push("/support") },
         { label: "Settings", icon: Cog6ToothIcon, onPress: () => router.push("/settings") },
         { label: "How it works", icon: QuestionMarkCircleIcon, onPress: () => router.push("/help") },

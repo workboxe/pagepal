@@ -3,16 +3,15 @@
 import { useState } from "react";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { uid } from "@shared/format";
-import { acceptanceHours } from "@shared/orders";
 import type { DayHours, Intake, SpecialHours } from "@shared/types";
 import { useStore } from "@/components/providers";
 import { useShop } from "@/components/shop";
 import { Card, PageHeader } from "@/components/ui";
 
 const states: [Intake, string, string][] = [
-  ["accepting", "Accepting", `Students can choose you on your working days. The acceptance timer runs from ${acceptanceHours}`],
+  ["accepting", "Accepting", "Students can choose you on your working days. You accept or reject each order"],
   ["paused", "Temporarily unavailable", "Students cannot choose you for now"],
-  ["closed", "Closed", "Students cannot choose you. Waiting orders stay in your queue and do not time out"],
+  ["closed", "Closed", "Students cannot choose you. Orders already sent stay with you"],
 ];
 
 export default function Availability() {
@@ -36,14 +35,14 @@ export default function Availability() {
           </button>
         ))}
       </div>
-      <p className="text-sm text-muted">Orders you have already accepted must still be completed.</p>
+      <p className="text-sm text-muted">Changing this never cancels orders. Answer the ones waiting and finish the ones you accepted.</p>
       <form className="space-y-4" onSubmit={(e) => {
         e.preventDefault();
         dispatch({ type: "updateShop", shopId: shop.id, patch: { hours, specialHours: special } });
         toast("Hours saved");
       }}>
         <Card title="Weekly hours">
-          <p className="text-sm text-muted">Students can only choose your shop on days switched on here.</p>
+          <p className="text-sm text-muted">Students can only choose your shop on days switched on here. After closing time, the next day counts.</p>
           <ul className="divide-y divide-base-300">
             {hours.map((h) => (
               <li key={h.day} className="flex flex-wrap items-center gap-3 py-3">

@@ -1,16 +1,15 @@
 import { View } from "react-native";
-import { acceptanceHours } from "@shared/orders";
 import { radius } from "@shared/theme";
 import { Card, Row, Screen, Txt } from "@/components/ui";
 import { useTheme } from "@/theme";
 
 const steps = [
-  ["Upload", "Add a PDF, Word, PowerPoint or image file."],
-  ["Set it up", "Choose copies, pages, colour, sides, paper and finishing."],
+  ["Upload or scan", "Add a PDF, Word, PowerPoint or image file, or scan paper pages."],
   ["Pick a shop", "Compare the page prices of shops that are active."],
-  ["Pay", `Pay from your wallet, or by card or transfer. Between ${acceptanceHours} the shop has 2 minutes to accept. At other times your order waits in its queue.`],
+  ["Set it up", "Choose copies, pages, colour, sides, paper and finishing from what that shop offers."],
+  ["Pay", "Pay from your wallet, or by card or transfer. The money is reserved until the shop accepts or rejects. There is no time limit."],
   ["Collect", "When it is ready, show your username or QR code at the shop."],
-  ["If a shop cannot print", "Send the order to another shop or take a refund."],
+  ["If a shop cannot print", "The reserved money returns to your wallet and you choose another shop."],
 ];
 
 export default function Help() {

@@ -12,7 +12,7 @@ export default function History() {
     <>
       <PageHeader title="Order history" />
       <OrderList orders={orders} columns={useOrderColumns()} href={(o) => `/shop/orders/${o.id}`} defaultDays={30}
-        statuses={["completed", "rejected", "expired", "cancelled"]} />
+        statuses={["completed", "rejected", "cancelled"]} />
       <p className="text-sm text-muted">Documents are removed {state.config.retentionDays} days after an order closes.</p>
     </>
   );

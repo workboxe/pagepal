@@ -4,8 +4,9 @@ export type AdminRole = "super" | "operations" | "finance" | "verification" | "s
 
 export type OrderStatus =
   | "awaiting_payment" | "submitted" | "accepted" | "printing" | "ready"
-  | "completed" | "rejected" | "expired" | "cancelled";
-export type PaymentStatus = "unpaid" | "pending" | "paid" | "failed" | "refunded";
+  | "completed" | "rejected" | "cancelled";
+// "reserved" is held in the wallet until the shop decides, and "released" went back to it.
+export type PaymentStatus = "unpaid" | "pending" | "reserved" | "paid" | "released" | "failed" | "refunded";
 export type Intake = "accepting" | "paused" | "closed";
 export type Verification = "pending" | "under_review" | "approved" | "rejected" | "suspended";
 
@@ -58,14 +59,20 @@ export type Quote = {
 
 export type PayMethod = "wallet" | "gateway";
 export type Wallet = { studentId: string; bank: string; number: string; accountName: string };
-export type WalletEntry = { id: string; studentId: string; amount: number; at: number; label: string };
+export type LedgerKind = "funding" | "reserve" | "release" | "debit" | "refund" | "payable" | "fee";
+export type LedgerEntry = {
+  id: string; reference: string; kind: LedgerKind; status: "pending" | "completed" | "failed";
+  amount: number; at: number; studentId: string; shopId?: string; orderId?: string;
+};
 
 export type OrderEvent = { at: number; status: OrderStatus; actor: string; note?: string };
 
 export type Order = {
   id: string; code: string; pickupCode: string; studentId: string; shopId: string;
   items: DocumentItem[]; note: string; quote: Quote; status: OrderStatus; payment: PaymentStatus;
-  createdAt: number; paidWith?: PayMethod; submittedAt?: number; acceptBy?: number; events: OrderEvent[];
+  createdAt: number; paidWith?: PayMethod; submittedAt?: number; events: OrderEvent[];
+  // The completion time the shop gave when it accepted.
+  readyBy?: number;
   reason?: string; collectedBy?: string; rating?: number; auto?: boolean;
 };
 
@@ -107,7 +114,7 @@ export type AuditEvent = { id: string; at: number; actor: string; action: string
 
 export type PlatformConfig = {
   maintenance: boolean; bannerEnabled: boolean; bannerText: string; forceUpdate: boolean;
-  minVersion: string; maxUploadMb: number; acceptSeconds: number; reminderSeconds: number; retentionDays: number;
+  minVersion: string; maxUploadMb: number; retentionDays: number;
 };
 
 export type Session = { role: Role; userId: string; email: string };
@@ -116,12 +123,13 @@ export type Preferences = {
   autoShop: boolean; pushOrders: boolean; pushReminders: boolean; emailReceipts: boolean; sponsored: boolean;
 };
 
-export type Draft = { files: DocumentItem[]; shopId?: string; note: string };
+// "replaces" is the rejected order these files came from, while the student picks another shop.
+export type Draft = { files: DocumentItem[]; shopId?: string; note: string; replaces?: string };
 
 export type State = {
   seededAt: number; session: Session | null; preferences: Preferences; draft: Draft;
   students: Student[]; shops: Shop[]; orders: Order[]; cases: SupportCase[];
   notices: Notice[]; staff: Staff[]; banks: BankAccount[]; withdrawals: Withdrawal[];
   campaigns: Campaign[]; fees: FeeRule[]; admins: AdminUser[]; reps: Rep[];
-  announcements: Announcement[]; wallets: Wallet[]; walletEntries: WalletEntry[]; audit: AuditEvent[]; config: PlatformConfig;
+  announcements: Announcement[]; wallets: Wallet[]; ledger: LedgerEntry[]; audit: AuditEvent[]; config: PlatformConfig;
 };

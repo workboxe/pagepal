@@ -2,8 +2,9 @@ import { demo, walletProvider } from "./data";
 import { naira, uid } from "./format";
 import { defaultConfig, quote } from "./pricing";
 import type {
-  DayHours, DocumentItem, Order, OrderStatus, PrintConfig, Service, Shop, State, Student,
+  DayHours, DocumentItem, LedgerEntry, Order, OrderStatus, PrintConfig, Service, Shop, State, Student,
 } from "./types";
+import { acceptanceEntries, ledgerEntry, orderEntry, refundEntries } from "./wallet";
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -92,7 +93,7 @@ export function buildSeed(now: number, autoShop: boolean): State {
     const target = shops.find((s) => s.id === shopId)!;
     const createdAt = now - age;
     const path: OrderStatus[] =
-      status === "rejected" || status === "expired" || status === "cancelled"
+      status === "rejected" || status === "cancelled"
         ? ["submitted", status]
         : (["submitted", "accepted", "printing", "ready", "completed"] as OrderStatus[]).slice(
             0, ["submitted", "accepted", "printing", "ready", "completed"].indexOf(status) + 1);
@@ -100,8 +101,9 @@ export function buildSeed(now: number, autoShop: boolean): State {
     return {
       id: `o${number}`, code: `ORD-${number}`, pickupCode: `PK${number}${shopId.toUpperCase()}`, studentId, shopId,
       items: files, note: "", quote: quote(target, files, fees[0]), status,
-      payment: "paid", paidWith: "gateway", createdAt, submittedAt: createdAt,
-      acceptBy: status === "submitted" ? now + 30 * minute : undefined,
+      payment: status === "submitted" ? "reserved" : status === "rejected" || status === "cancelled" ? "released" : "paid",
+      paidWith: studentId === "st1" ? "wallet" : "gateway", createdAt, submittedAt: createdAt,
+      readyBy: status === "accepted" || status === "printing" ? now + 45 * minute : undefined,
       events: path.map((step, index) => ({
         at: createdAt + index * Math.min(8 * minute, age / path.length), status: step,
         actor: step === "submitted" ? "Payment confirmed" : target.name,
@@ -125,7 +127,20 @@ export function buildSeed(now: number, autoShop: boolean): State {
     order("st5", "s1", "completed", 4 * day, [file("Flyers.pdf", 1, { color: "colour", copies: 40 })]),
     order("st2", "s1", "cancelled", 5 * day, [file("Old Notes.pdf", 10)], { payment: "refunded" }),
     order("st6", "s6", "completed", 2 * day, [file("Workshop Manual.pdf", 30)]),
+    order("st1", "s2", "submitted", 20 * minute, [file("Course Outline.pdf", 6)]),
   ];
+
+  // The wallet history behind those orders, newest first.
+  const history: LedgerEntry[] = [ledgerEntry("funding", naira(5000), now - 8 * day, { studentId: "st1" })];
+  for (const item of orders) {
+    const at = item.createdAt;
+    if (item.paidWith === "gateway") history.push(orderEntry("funding", item, at));
+    history.push(orderEntry("reserve", item, at));
+    if (item.payment === "released") history.push(orderEntry("release", item, at + minute));
+    if (item.payment === "paid" || item.payment === "refunded") history.push(...acceptanceEntries(item, at + minute));
+    if (item.payment === "refunded") history.push(...refundEntries(item, at + 2 * minute));
+  }
+  history.sort((a, b) => b.at - a.at);
 
   return {
     seededAt: now,
@@ -136,9 +151,9 @@ export function buildSeed(now: number, autoShop: boolean): State {
     cases: [
       {
         id: "c1", code: "SUP-1042", category: "Payment or refund", priority: "P2", status: "open",
-        subject: "Charged but my order was rejected", orderId: orders[1].id, requesterId: "st1",
+        subject: "Is my money back after a rejection?", orderId: orders[1].id, requesterId: "st1",
         requesterRole: "student", requesterName: "Ada Obi", createdAt: now - 4 * hour,
-        messages: [{ id: "m1", at: now - 4 * hour, author: "Ada Obi", role: "student", text: "My order was rejected. Can I get my money back?" }],
+        messages: [{ id: "m1", at: now - 4 * hour, author: "Ada Obi", role: "student", text: "My order was rejected. Where is my money?" }],
       },
       {
         id: "c2", code: "SUP-1041", category: "Print quality or fulfilment", priority: "P3", status: "in_progress",
@@ -152,8 +167,8 @@ export function buildSeed(now: number, autoShop: boolean): State {
     ],
     notices: [
       { id: "n1", audience: "student", targetId: "st1", title: "Ready for pickup", body: "Quad Prints has finished your order.", at: now - hour, read: false, orderId: orders[0].id },
-      { id: "n2", audience: "student", targetId: "st1", title: "Order rejected", body: "Choose another shop or request a refund.", at: now - 4 * hour, read: false, orderId: orders[1].id },
-      { id: "n3", audience: "shop", targetId: "s1", title: "New order", body: "A paid order is waiting for you.", at: now - 4 * minute, read: false, orderId: orders[4].id },
+      { id: "n2", audience: "student", targetId: "st1", title: "Order rejected", body: "Your money is back in your wallet. Choose another shop.", at: now - 4 * hour, read: false, orderId: orders[1].id },
+      { id: "n3", audience: "shop", targetId: "s1", title: "New order", body: "An order is waiting for your decision.", at: now - 4 * minute, read: false, orderId: orders[4].id },
       { id: "n4", audience: "admin", title: "Shop awaiting approval", body: "Gate House Copies submitted an application.", at: now - day, read: false },
     ],
     staff: [
@@ -185,13 +200,10 @@ export function buildSeed(now: number, autoShop: boolean): State {
       { id: "au2", at: now - 3 * day, actor: "Ruth Afolabi", action: "Started review", target: "Faculty Print Point" },
     ],
     wallets: [{ studentId: "st1", bank: walletProvider.bank, number: "0123456789", accountName: "Ada Obi" }],
-    walletEntries: [
-      { id: "wt2", studentId: "st1", amount: -naira(460), at: now - 3 * hour, label: "Payment for ORD-2041" },
-      { id: "wt1", studentId: "st1", amount: naira(5000), at: now - 8 * day, label: "Bank transfer received" },
-    ],
+    ledger: history,
     config: {
       maintenance: false, bannerEnabled: false, bannerText: "Printing may be slower during exam week.",
-      forceUpdate: false, minVersion: "1.0.0", maxUploadMb: 25, acceptSeconds: 120, reminderSeconds: 60, retentionDays: 30,
+      forceUpdate: false, minVersion: "1.0.0", maxUploadMb: 25, retentionDays: 30,
     },
   };
 }

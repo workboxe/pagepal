@@ -21,7 +21,9 @@ export default function Orders() {
         { label: "Last 24 hours", value: state.orders.filter((o) => o.createdAt > now - 86_400_000).length },
         { label: "In progress", value: count("submitted", "accepted", "printing", "ready") },
         { label: "Collected", value: count("completed") },
-        { label: "Rejected or timed out", value: count("rejected", "expired") },
+        { label: "Rejected", value: count("rejected") },
+        // Nothing times out. This only shows what may need a nudge.
+        { label: "Waiting over an hour", value: state.orders.filter((o) => o.status === "submitted" && (o.submittedAt ?? o.createdAt) < now - 3_600_000).length },
       ]} />
       <OrderList orders={state.orders} columns={columns} href={(o) => `/admin/orders/${o.id}`} statuses={Object.keys(orderStatus) as OrderStatus[]} />
     </>

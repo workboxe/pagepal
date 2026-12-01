@@ -37,11 +37,8 @@ export const walletProvider = {
   minTopUp: 100,
 };
 
-// Hours, in Lagos time, when the acceptance countdown runs. Orders sent outside them wait in the shop's queue.
-export const acceptance = { fromHour: 8, untilHour: 22 };
-
 export const storageKeys = {
-  state: "app.demo.state.v1",
+  state: "app.demo.state.v2",
   appearance: "app.appearance",
   onboarded: "app.onboarded",
   scans: "app.demo.scans.v1",

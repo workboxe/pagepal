@@ -54,7 +54,7 @@ export function Documents({ order }: { order: Order }) {
 
 export function Breakdown({ order, showFee = true }: { order: Order; showFee?: boolean }) {
   const lines: [string, React.ReactNode][] = order.quote.lines.map((l) => [l.label, money(l.amount)]);
-  if (showFee) lines.push(["Platform fee", money(order.quote.platformFee)], ["Total paid by student", money(order.quote.total)]);
+  if (showFee) lines.push(["Platform fee", money(order.quote.platformFee)], ["Order total", money(order.quote.total)]);
   else lines.push(["Your earnings", money(order.quote.printing)]);
   return <Card title="Price"><Rows items={lines} /></Card>;
 }

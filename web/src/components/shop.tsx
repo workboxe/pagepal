@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ago, countdown, money, plural } from "@shared/format";
+import { useState } from "react";
+import { ago, dateTime, money, plural } from "@shared/format";
 import { orderStatus, rejectReasons } from "@shared/labels";
-import { permissions, shopActions } from "@shared/orders";
+import { permissions, readyEstimate, shopActions } from "@shared/orders";
 import { specLine } from "@shared/pricing";
 import { studentById } from "@shared/store";
 import type { Order } from "@shared/types";
@@ -22,15 +22,8 @@ export function useShop() {
   return { shop, member, orders, areas: permissions[member.role] };
 }
 
-export function Countdown({ until }: { until: number }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const urgent = until - now <= 60_000;
-  return <span className={`font-semibold tabular-nums ${urgent ? "text-error" : "text-warning"}`}>{countdown(until, now)} to accept</span>;
-}
+// The value a date and time field expects, in this computer's time.
+const localInput = (at: number) => new Date(at - new Date(at).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 export function OrderActions({ order, size = "" }: { order: Order; size?: string }) {
   const { dispatch, toast } = useStore();
@@ -38,15 +31,34 @@ export function OrderActions({ order, size = "" }: { order: Order; size?: string
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState(rejectReasons[0]);
   const [note, setNote] = useState("");
+  const [readyAt, setReadyAt] = useState("");
+  const { shop } = useShop();
   const next = shopActions[order.status];
   if (!next || !permissions[member.role].includes("orders")) return null;
   return (
     <div className="flex flex-wrap gap-3">
       <button className={`btn btn-accent ${size}`} onClick={() => {
+        // Accepting asks for the ready time first, starting from the shop's usual turnaround.
+        if (next.to === "accepted") return setReadyAt(localInput(Date.now() + shop.turnaroundMin * 60_000));
         dispatch({ type: "move", orderId: order.id, to: next.to, by: "shop", actor: member.name });
         toast(`${order.code}: ${orderStatus[next.to].text.toLowerCase()}`);
       }}>{next.label}</button>
       {order.status === "submitted" && <button className={`btn ${size}`} onClick={() => setRejecting(true)}>Reject</button>}
+      <Modal open={!!readyAt} title={`Accept ${order.code}`} onClose={() => setReadyAt("")}>
+        <form className="space-y-4" onSubmit={(e) => {
+          e.preventDefault();
+          const readyBy = new Date(readyAt).getTime();
+          if (!(readyBy > Date.now())) return toast("Choose a time later than now");
+          dispatch({ type: "move", orderId: order.id, to: "accepted", by: "shop", actor: member.name, readyBy });
+          toast(`${order.code} accepted`);
+          setReadyAt("");
+        }}>
+          <Field label="Ready by" hint="The student sees this time">
+            <input type="datetime-local" required className="input" value={readyAt} onChange={(e) => setReadyAt(e.target.value)} />
+          </Field>
+          <button className="btn btn-accent btn-block">Accept order</button>
+        </form>
+      </Modal>
       <Modal open={rejecting} title={`Reject ${order.code}`} onClose={() => setRejecting(false)}>
         <form className="space-y-4" onSubmit={(e) => {
           e.preventDefault();
@@ -62,7 +74,7 @@ export function OrderActions({ order, size = "" }: { order: Order; size?: string
           <Field label="Note to the student" hint={`${note.length} of 200`}>
             <textarea className="textarea" maxLength={200} rows={3} required={reason === "Other"} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
-          <p className="text-sm text-muted">The student can choose another shop or take a refund.</p>
+          <p className="text-sm text-muted">The reserved money returns to the student, who can choose another shop.</p>
           <button className="btn btn-error btn-block">Reject order</button>
         </form>
       </Modal>
@@ -82,7 +94,8 @@ export function OrderCard({ order }: { order: Order }) {
         </div>
         <div className="text-right">
           <p className="text-lg font-semibold">{money(order.quote.printing)}</p>
-          {order.status === "submitted" && order.acceptBy ? <Countdown until={order.acceptBy} /> : <Status label={orderStatus[order.status]} />}
+          <Status label={orderStatus[order.status]} />
+          {readyEstimate(order) && <p className="text-sm text-muted">Ready by {dateTime(order.readyBy!)}</p>}
         </div>
       </div>
       <ul className="space-y-2">

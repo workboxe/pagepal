@@ -38,7 +38,6 @@ export default function ShopDetail() {
             { label: "Orders", value: orders.length },
             { label: "Earned", value: money(balance.earned) },
             { label: "Rejected", value: percent(count("rejected"), orders.length) },
-            { label: "Timed out", value: percent(count("expired"), orders.length) },
             { label: "Rating", value: shop.reviews ? `${shop.rating} (${shop.reviews})` : "No ratings" },
           ]} />
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">

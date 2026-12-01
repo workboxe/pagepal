@@ -1,5 +1,4 @@
 import { brand } from "@shared/data";
-import { acceptanceHours } from "@shared/orders";
 import { confirm } from "@/components/confirm";
 import { Button, Card, Screen, Section, Segmented, Toggle, Txt } from "@/components/ui";
 import { useStore } from "@/store";
@@ -25,7 +24,7 @@ export default function Settings() {
       </Section>
       <Section title="Demo">
         <Card style={{ gap: 20 }}>
-          <Toggle label="Shop responds by itself" hint={`Orders move along on their own between ${acceptanceHours}. Turn off to try timeouts and rejections.`} value={prefs.autoShop} onChange={(autoShop) => set({ autoShop })} />
+          <Toggle label="Shop responds by itself" hint="New orders move along on their own. Turn off to accept or reject them yourself." value={prefs.autoShop} onChange={(autoShop) => set({ autoShop })} />
           <Button label="Reset demo data" variant="danger" onPress={() => confirm({
             title: "Reset demo data", message: "Your orders on this device are replaced with the samples and you are signed out.",
             cancel: "Keep", action: "Reset", destructive: true, onConfirm: () => dispatch({ type: "reset" }),

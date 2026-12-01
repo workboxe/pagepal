@@ -11,7 +11,7 @@ function Orders() {
   const query = useSearchParams().get("q") ?? "";
   return (
     <OrderList key={query} orders={orders} columns={useOrderColumns()} href={(o) => `/shop/orders/${o.id}`} initialQuery={query}
-      statuses={["submitted", "accepted", "printing", "ready", "completed", "rejected", "expired", "cancelled"]} />
+      statuses={["submitted", "accepted", "printing", "ready", "completed", "rejected", "cancelled"]} />
   );
 }
 

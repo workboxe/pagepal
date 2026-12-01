@@ -1,14 +1,15 @@
 import { demo, walletProvider } from "./data";
-import { money, uid } from "./format";
+import { dateTime, money, uid } from "./format";
 import { orderStatus } from "./labels";
-import { canMove, clockRuns, inAcceptanceHours, isActive } from "./orders";
-import { activeFee, defaultConfig, quote } from "./pricing";
+import { canMove, isActive } from "./orders";
+import { activeFee, defaultConfig, missingOptions, quote } from "./pricing";
 import { buildSeed, defaultServices, weekHours } from "./seed";
 import type {
   AdminUser, Announcement, BankAccount, Campaign, DocumentItem, Notice, Order, OrderStatus, PayMethod,
   PlatformConfig, Preferences, PrintConfig, Rep, Role, Service, Shop, Staff, State, Student, SupportCase,
-  Verification,
+  Verification, LedgerEntry,
 } from "./types";
+import { acceptanceEntries, orderEntry, refundEntries, ledgerEntry, walletOf } from "./wallet";
 
 export type Action =
   | { type: "signIn"; role: Role; email: string }
@@ -27,8 +28,8 @@ export type Action =
   | { type: "pay"; orderId: string; method: PayMethod; outcome: "success" | "pending" | "failed" }
   | { type: "activateWallet" }
   | { type: "topUp"; studentId: string; amount: number }
-  | { type: "move"; orderId: string; to: OrderStatus; by: Role; actor: string; reason?: string }
-  | { type: "reassign"; orderId: string; shopId: string }
+  | { type: "move"; orderId: string; to: OrderStatus; by: Role; actor: string; reason?: string; readyBy?: number }
+  | { type: "resubmit"; orderId: string }
   | { type: "refund"; orderId: string; actor: string }
   | { type: "rate"; orderId: string; rating: number }
   | { type: "tick" }
@@ -69,51 +70,70 @@ function audit(state: State, actor: string, action: string, target: string, now:
 
 const shopOf = (state: State, id: string) => state.shops.find((s) => s.id === id)!;
 
-const deadline = (state: State, shopId: string, now: number) =>
-  clockRuns(shopOf(state, shopId), now) ? now + state.config.acceptSeconds * 1000 : undefined;
+// Newest first.
+const record = (state: State, ...lines: LedgerEntry[]): State => ({ ...state, ledger: [...[...lines].reverse(), ...state.ledger] });
 
-function credit(state: State, studentId: string, amount: number, label: string, now: number): State {
-  return { ...state, walletEntries: [{ id: uid("wt"), studentId, amount, at: now, label }, ...state.walletEntries] };
-}
-
-export const walletBalance = (state: State, studentId: string) =>
-  state.walletEntries.filter((e) => e.studentId === studentId).reduce((sum, e) => sum + e.amount, 0);
+// A shop can take an order only while it is active and offers everything asked for.
+const canTake = (shop: Shop, files: DocumentItem[], now: number) => isActive(shop, now) && !missingOptions(shop, files).length;
 
 function setOrder(state: State, order: Order): State {
   return { ...state, orders: state.orders.map((o) => (o.id === order.id ? order : o)) };
 }
 
+// Sending an order reserves its total in the wallet until the shop decides.
 function submit(state: State, order: Order, now: number, actor: string): State {
   const next: Order = {
-    ...order, status: "submitted", payment: "paid", reason: undefined, submittedAt: now,
-    acceptBy: deadline(state, order.shopId, now), auto: state.preferences.autoShop,
+    ...order, status: "submitted", payment: "reserved", reason: undefined, submittedAt: now,
+    auto: state.preferences.autoShop,
     events: [...order.events, { at: now, status: "submitted", actor }],
   };
-  return notify(setOrder(state, next),
+  return notify(record(setOrder(state, next), orderEntry("reserve", order, now)),
     { audience: "shop", targetId: order.shopId, title: "New order", body: `${order.code} is waiting for you.`, orderId: order.id }, now);
 }
 
-const studentMessages: Partial<Record<OrderStatus, string>> = {
-  accepted: "The shop accepted your order.",
-  printing: "Your documents are printing.",
-  ready: "Your order is ready for pickup.",
-  completed: "Your order has been collected.",
-  rejected: "Choose another shop or request a refund.",
-  expired: "The shop did not respond. Choose another shop or request a refund.",
-};
+function studentMessage(order: Order) {
+  switch (order.status) {
+    case "accepted": return `The shop accepted your order.${order.readyBy ? ` Ready by about ${dateTime(order.readyBy)}.` : ""}`;
+    case "printing": return "Your documents are printing.";
+    case "ready": return "Your order is ready for pickup.";
+    case "completed": return "Your order has been collected.";
+    case "rejected": return `${money(order.quote.total)} is back in your wallet. Choose another shop.`;
+    default: return undefined;
+  }
+}
 
-function move(state: State, order: Order, to: OrderStatus, actor: string, now: number, reason?: string): State {
+// Changes an order's status and moves its money to match.
+function move(state: State, order: Order, to: OrderStatus, actor: string, now: number, reason?: string, readyBy?: number): State {
+  let payment = order.payment;
+  let lines: LedgerEntry[] = [];
+  if (to === "accepted" && payment === "reserved") {
+    payment = "paid";
+    lines = acceptanceEntries(order, now);
+  } else if ((to === "rejected" || to === "cancelled") && payment === "reserved") {
+    payment = "released";
+    lines = [orderEntry("release", order, now)];
+  } else if (to === "cancelled" && payment === "paid") {
+    payment = "refunded";
+    lines = refundEntries(order, now);
+  }
   const next: Order = {
-    ...order, status: to, reason: reason ?? order.reason,
-    acceptBy: undefined,
+    ...order, status: to, payment, reason: reason ?? order.reason, readyBy: readyBy ?? order.readyBy,
     collectedBy: to === "completed" ? actor : order.collectedBy,
     events: [...order.events, { at: now, status: to, actor, note: reason }],
   };
-  let result = setOrder(state, next);
-  const body = studentMessages[to];
+  let result = record(setOrder(state, next), ...lines);
+  const body = studentMessage(next);
   if (body)
     result = notify(result, { audience: "student", targetId: order.studentId, title: orderStatus[to].text, body, orderId: order.id }, now);
   return result;
+}
+
+// Records a card or transfer payment into the wallet, updating the line that was waiting for it.
+function fund(state: State, order: Order, status: LedgerEntry["status"], now: number): State {
+  const waiting = state.ledger.find((l) => l.orderId === order.id && l.kind === "funding" && l.status === "pending");
+  return waiting
+    ? { ...state, ledger: state.ledger.map((l) => (l.id === waiting.id ? { ...l, status, at: now } : l)) }
+    : record(state, orderEntry("funding", order, now, order.quote.total, status));
 }
 
 function newOrder(state: State, id: string, studentId: string, shop: Shop, files: DocumentItem[], note: string, now: number): Order {
@@ -153,26 +173,17 @@ const autoSteps: Partial<Record<OrderStatus, [OrderStatus, number]>> = {
   submitted: ["accepted", 12], accepted: ["printing", 13], printing: ["ready", 20],
 };
 
+// Only the demo shop acts on time. A waiting order never expires.
 function tick(state: State, now: number): State {
+  if (!state.preferences.autoShop) return state;
   let result = state;
-  const window = state.config.acceptSeconds * 1000;
   for (const order of state.orders) {
-    const waiting = order.status === "submitted";
-    const step = order.auto && state.preferences.autoShop ? autoSteps[order.status] : undefined;
-    // A waiting order is timed from when its countdown started, later steps from the one before.
-    const since = waiting ? (order.acceptBy ? order.acceptBy - window : undefined) : order.events[order.events.length - 1]?.at;
-    const live = waiting && clockRuns(shopOf(result, order.shopId), now);
-    if (step && since !== undefined && (!waiting || live) && now - since >= step[1] * 1000) {
-      result = move(result, order, step[0], shopOf(result, order.shopId).name, now);
-    } else if (waiting) {
-      if (order.acceptBy && order.acceptBy <= now && inAcceptanceHours(order.acceptBy)) {
-        result = move(result, order, "expired", "System", now, "No response in time");
-        continue;
-      }
-      // Outside hours, or while the shop is inactive, the order waits without a countdown.
-      const acceptBy = !live ? undefined : order.acceptBy && order.acceptBy > now ? order.acceptBy : now + window;
-      if (acceptBy !== order.acceptBy) result = setOrder(result, { ...order, acceptBy });
-    }
+    const step = order.auto ? autoSteps[order.status] : undefined;
+    const since = order.events[order.events.length - 1]?.at;
+    if (!step || since === undefined || now - since < step[1] * 1000) continue;
+    const shop = shopOf(result, order.shopId);
+    result = move(result, order, step[0], shop.name, now, undefined,
+      step[0] === "accepted" ? now + shop.turnaroundMin * 60_000 : undefined);
   }
   return result;
 }
@@ -220,8 +231,10 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
       return { ...state, students: patchById(state.students, action.id, action.patch) };
     case "addFiles":
       return { ...state, draft: { ...state.draft, files: [...state.draft.files, ...action.files] } };
-    case "removeFile":
-      return { ...state, draft: { ...state.draft, files: state.draft.files.filter((f) => f.id !== action.id) } };
+    case "removeFile": {
+      const files = state.draft.files.filter((f) => f.id !== action.id);
+      return { ...state, draft: { ...state.draft, files, replaces: files.length ? state.draft.replaces : undefined } };
+    }
     case "updateFile":
       return { ...state, draft: { ...state.draft, files: state.draft.files.map((f) => f.id !== action.id ? f : {
         ...f, pages: action.pages ?? f.pages, counted: action.counted ?? f.counted, config: { ...f.config, ...action.config },
@@ -231,63 +244,47 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
     case "clearDraft":
       return { ...state, draft: { files: [], note: "" } };
     case "createOrder": {
-      const { files, shopId, note } = state.draft;
-      if (state.session?.role !== "student" || !shopId || !files.length || !isActive(shopOf(state, shopId), now)) return state;
-      const order = newOrder(state, action.id, state.session.userId, shopOf(state, shopId), files, note, now);
-      return { ...state, orders: [order, ...state.orders], draft: { files: [], note: "" } };
+      const { files, shopId, note, replaces } = state.draft;
+      if (state.session?.role !== "student" || !shopId || !files.length || !canTake(shopOf(state, shopId), files, now)) return state;
+      const shop = shopOf(state, shopId);
+      const order = newOrder(state, action.id, state.session.userId, shop, files, note, now);
+      const next = { ...state, orders: [order, ...state.orders], draft: { files: [], note: "" } };
+      // Sending a rejected order somewhere else closes the old one.
+      const old = state.orders.find((o) => o.id === replaces);
+      return old && canMove(old, "cancelled", "student")
+        ? move(next, old, "cancelled", "You", now, `Sent to ${shop.name} as ${order.code}`) : next;
+    }
+    case "resubmit": {
+      const order = state.orders.find((o) => o.id === action.orderId);
+      if (!order || order.status !== "rejected") return state;
+      return { ...state, draft: { files: order.items, note: order.note, replaces: order.id } };
     }
     case "pay": {
       const order = state.orders.find((o) => o.id === action.orderId);
-      if (!order || order.status !== "awaiting_payment") return state;
+      if (!order || order.status !== "awaiting_payment" || !canTake(shopOf(state, order.shopId), order.items, now)) return state;
       if (action.method === "wallet") {
-        if (walletBalance(state, order.studentId) < order.quote.total) return state;
-        const debited = credit(state, order.studentId, -order.quote.total, `Payment for ${order.code}`, now);
-        return submit(debited, { ...order, paidWith: "wallet" }, now, "Paid from wallet");
+        if (walletOf(state.ledger, order.studentId).available < order.quote.total) return state;
+        return submit(state, { ...order, paidWith: "wallet" }, now, "Reserved from wallet");
       }
-      if (action.outcome === "success") return submit(state, { ...order, paidWith: "gateway" }, now, "Payment confirmed");
-      return setOrder(state, { ...order, payment: action.outcome });
+      // Card and transfer money goes into the wallet first, and is only then reserved.
+      if (action.outcome === "success")
+        return submit(fund(state, order, "completed", now), { ...order, paidWith: "gateway" }, now, "Payment confirmed");
+      return fund(setOrder(state, { ...order, payment: action.outcome }), order, action.outcome, now);
     }
     case "move": {
       const order = state.orders.find((o) => o.id === action.orderId);
       if (!order || !canMove(order, action.to, action.by)) return state;
-      const manual = { ...order, auto: false };
-      let result = move(state, manual, action.to, action.actor, now, action.reason);
-      // Cancelling a paid order sends the money back.
-      if (action.to === "cancelled" && order.payment === "paid")
-        result = reduce(result, { type: "refund", orderId: order.id, actor: action.actor }, now);
-      return result;
-    }
-    case "reassign": {
-      const order = state.orders.find((o) => o.id === action.orderId);
-      if (!order || !canMove(order, "submitted", "student")) return state;
-      const shop = shopOf(state, action.shopId);
-      if (!isActive(shop, now)) return state;
-      const next: Order = { ...order, shopId: shop.id, quote: quote(shop, order.items, activeFee(state.fees, now)) };
-      let base = state;
-      // A wallet order settles the price difference with the wallet.
-      const difference = order.quote.total - next.quote.total;
-      if (order.paidWith === "wallet" && difference !== 0) {
-        if (walletBalance(state, order.studentId) + difference < 0) return state;
-        base = credit(state, order.studentId, difference, `Price change for ${order.code}`, now);
-      }
-      return submit(base, next, now, `Moved to ${shop.name}`);
+      // A shop accepts by saying when the order will be ready.
+      if (action.to === "accepted" && !(action.readyBy && action.readyBy > now)) return state;
+      return move(state, { ...order, auto: false }, action.to, action.actor, now, action.reason, action.readyBy);
     }
     case "refund": {
       const order = state.orders.find((o) => o.id === action.orderId);
       if (!order || order.payment !== "paid") return state;
-      const closing = order.status === "rejected" || order.status === "expired";
-      const next: Order = {
-        ...order, payment: "refunded", status: closing ? "cancelled" : order.status,
-        events: closing ? [...order.events, { at: now, status: "cancelled", actor: action.actor, note: "Refunded" }] : order.events,
-      };
-      const toWallet = order.paidWith === "wallet";
-      const refunded = toWallet
-        ? credit(setOrder(state, next), order.studentId, order.quote.total, `Refund for ${order.code}`, now)
-        : setOrder(state, next);
+      const refunded = record(setOrder(state, { ...order, payment: "refunded" }), ...refundEntries(order, now));
       const result = notify(refunded, {
         audience: "student", targetId: order.studentId, title: "Refund issued",
-        body: `${money(order.quote.total)} for ${order.code} ${toWallet ? "is back in your wallet." : "is on its way back to you."}`,
-        orderId: order.id,
+        body: `${money(order.quote.total)} for ${order.code} is back in your wallet.`, orderId: order.id,
       }, now);
       return audit(result, action.actor, "Refunded order", order.code, now, money(order.quote.total));
     }
@@ -298,7 +295,7 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
       return { ...state, wallets: [...state.wallets, { studentId: student.id, bank: walletProvider.bank, number, accountName: student.name }] };
     }
     case "topUp":
-      return action.amount > 0 ? notify(credit(state, action.studentId, action.amount, "Bank transfer received", now),
+      return action.amount > 0 ? notify(record(state, ledgerEntry("funding", action.amount, now, { studentId: action.studentId })),
         { audience: "student", targetId: action.studentId, title: "Wallet funded", body: `${money(action.amount)} has arrived.` }, now) : state;
     case "rate":
       return { ...state, orders: patchById(state.orders, action.orderId, { rating: action.rating }) };
@@ -315,15 +312,9 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
       const result = submit({ ...state, orders: [order, ...state.orders] }, order, now, "Payment confirmed");
       return { ...result, orders: patchById(result.orders, order.id, { auto: false }) };
     }
-    case "updateShop": {
-      const before = shopOf(state, action.shopId);
-      let result: State = { ...state, shops: patchById(state.shops, action.shopId, action.patch) };
-      // The acceptance clock only runs while the shop is active, within acceptance hours.
-      if (action.patch.intake && action.patch.intake !== before.intake)
-        result = { ...result, orders: result.orders.map((o) => o.shopId === action.shopId && o.status === "submitted"
-          ? { ...o, acceptBy: deadline(result, o.shopId, now) } : o) };
-      return result;
-    }
+    // Pausing or closing never touches orders already sent to the shop.
+    case "updateShop":
+      return { ...state, shops: patchById(state.shops, action.shopId, action.patch) };
     case "saveService": {
       const shop = shopOf(state, action.shopId);
       return { ...state, shops: patchById(state.shops, shop.id, { services: upsert(shop.services, action.service) }) };
@@ -414,10 +405,11 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
 }
 
 export function shopBalance(state: State, shopId: string) {
+  // A shop is owed money only for orders it accepted.
   const orders = state.orders.filter((o) => o.shopId === shopId && o.payment === "paid");
   const sum = (list: Order[]) => list.reduce((total, o) => total + o.quote.printing, 0);
   const earned = sum(orders.filter((o) => o.status === "completed"));
-  const pending = sum(orders.filter((o) => ["submitted", "accepted", "printing", "ready"].includes(o.status)));
+  const pending = sum(orders.filter((o) => ["accepted", "printing", "ready"].includes(o.status)));
   const withdrawals = state.withdrawals.filter((w) => w.shopId === shopId && w.status !== "failed");
   const total = (status: "paid" | "processing") =>
     withdrawals.filter((w) => w.status === status).reduce((n, w) => n + w.amount, 0);
@@ -425,6 +417,10 @@ export function shopBalance(state: State, shopId: string) {
   const paidOut = total("paid");
   return { earned, pending, processing, paidOut, available: Math.max(0, earned - processing - paidOut) };
 }
+
+export const lastShopId = (state: State, studentId: string) =>
+  state.orders.filter((o) => o.studentId === studentId && o.submittedAt !== undefined)
+    .sort((a, b) => b.submittedAt! - a.submittedAt!)[0]?.shopId;
 
 export function currentName(state: State) {
   const session = state.session;

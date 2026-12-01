@@ -81,7 +81,28 @@ export const basicRates = (shop: Shop) =>
     return service ? [{ label, price: service.price }] : [];
   });
 
-// Names the options a shop cannot fulfil, so the student sees why it is unavailable.
+type Choice<T extends string> = [T, string][];
+
+// The options a shop offers for a file. A current choice it does not offer stays listed and marked,
+// so the student's settings are never changed for them.
+export function shopChoices(shop: Shop, config: PrintConfig) {
+  const printable = (color: PrintConfig["color"], paper: PrintConfig["paper"]) => !!rate(shop, printingKey({ ...config, color, paper }));
+  const keep = <K extends "paper" | "color" | "stock" | "finishing">(key: K, offered: (value: PrintConfig[K]) => boolean) =>
+    (options[key] as readonly (readonly [string, string])[]).flatMap(([id, label]) => {
+      const value = id as PrintConfig[K];
+      if (offered(value)) return [[value, label]];
+      return config[key] === value ? [[value, `${label} (not offered)`]] : [];
+    }) as Choice<PrintConfig[K]>;
+  const paperSold = printable("bw", config.paper) || printable("colour", config.paper);
+  return {
+    paper: keep("paper", (paper) => printable("bw", paper) || printable("colour", paper)),
+    color: keep("color", (color) => (paperSold ? printable(color, config.paper) : printable(color, "A4") || printable(color, "A3"))),
+    stock: keep("stock", (stock) => stock === "standard" || !!rate(shop, "premium")),
+    finishing: keep("finishing", (finishing) => finishing === "none" || !!rate(shop, finishing)),
+  };
+}
+
+// Names the options a shop cannot fulfil, so the student sees what to change.
 export function missingOptions(shop: Shop, files: DocumentItem[]) {
   const missing = new Set<string>();
   for (const { config } of files) {

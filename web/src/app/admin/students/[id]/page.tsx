@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { date, money } from "@shared/format";
-import { walletBalance } from "@shared/store";
+import { walletOf } from "@shared/wallet";
 import { useAdmin, useAdminOrderColumns } from "@/components/admin";
 import { useStore } from "@/components/providers";
 import { Card, Confirm, DataTable, Empty, PageHeader, Rows, Stats } from "@/components/ui";
@@ -18,7 +18,7 @@ export default function StudentDetail() {
   if (!student) return <><PageHeader title="Student" back="/admin/students" /><div className="surface"><Empty title="This student was not found" /></div></>;
   const orders = state.orders.filter((o) => o.studentId === student.id);
   const active = student.status === "active";
-  const wallet = state.wallets.find((w) => w.studentId === student.id);
+  const wallet = walletOf(state.ledger, student.id);
   return (
     <>
       <PageHeader title={student.name} back="/admin/students">
@@ -26,8 +26,9 @@ export default function StudentDetail() {
       </PageHeader>
       <Stats items={[
         { label: "Orders", value: orders.length },
-        { label: "Spent", value: money(orders.filter((o) => o.payment === "paid").reduce((n, o) => n + o.quote.total, 0)) },
-        { label: "Wallet balance", value: wallet ? money(walletBalance(state, student.id)) : "No wallet" },
+        { label: "Spent", value: money(wallet.spent) },
+        { label: "Available in wallet", value: money(wallet.available) },
+        { label: "Reserved", value: money(wallet.reserved) },
         { label: "Support cases", value: state.cases.filter((c) => c.requesterId === student.id).length },
       ]} />
       <Card title="Account">

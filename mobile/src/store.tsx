@@ -1,8 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { storageKeys } from "@shared/data";
-import { buildSeed, reduce, walletBalance, type Action } from "@shared/store";
+import { buildSeed, reduce, type Action } from "@shared/store";
 import type { State } from "@shared/types";
+import { walletOf } from "@shared/wallet";
 
 type Store = {
   state: State;
@@ -65,5 +66,5 @@ export function useStudent() {
   const student = state.students.find((s) => s.id === state.session?.userId) ?? state.students[0];
   const orders = state.orders.filter((o) => o.studentId === student.id).sort((a, b) => b.createdAt - a.createdAt);
   const wallet = state.wallets.find((w) => w.studentId === student.id);
-  return { student, orders, wallet, balance: walletBalance(state, student.id) };
+  return { student, orders, wallet, balance: walletOf(state.ledger, student.id) };
 }
