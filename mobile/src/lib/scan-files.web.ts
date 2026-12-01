@@ -13,3 +13,7 @@ export async function savePdf(_id: string, base64: string) {
 export function removeFiles(uris: string[]) {
   for (const uri of uris) if (uri.startsWith("blob:")) URL.revokeObjectURL(uri);
 }
+
+export async function saveUpload(_id: string, uri: string) {
+  return uri;
+}

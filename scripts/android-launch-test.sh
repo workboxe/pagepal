@@ -29,8 +29,8 @@ if ! adb shell pidof "$app"; then
   grep -E "AndroidRuntime|ReactNative|DEBUG" "$report/logcat.txt" | tail -80
   exit 1
 fi
-# A new install starts on the intro, which has a Skip button.
-if ! grep -q 'text="Skip"' "$report/screen.xml"; then
+# A new install starts on the sign in screen.
+if ! grep -q 'text="Welcome back"' "$report/screen.xml"; then
   echo "The app is running but the first screen did not appear:"
   grep -E "ReactNative|AndroidRuntime" "$report/logcat.txt" | tail -80
   exit 1

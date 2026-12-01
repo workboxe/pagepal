@@ -29,3 +29,10 @@ export function removeFiles(uris: string[]) {
     if (file.exists) file.delete();
   }
 }
+
+// Copies a chosen PDF into the app, so it is still there after the picker's copy is cleared.
+export async function saveUpload(id: string, uri: string) {
+  const file = new File(folder(), `${id}.pdf`);
+  await new File(uri).copy(file);
+  return file.uri;
+}

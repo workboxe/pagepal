@@ -1,6 +1,6 @@
 // The only place company and app details are declared. Edit here, then restart the apps.
 export const brand = {
-  name: "Pagepal",
+  name: "PagePal",
   tagline: "Print. Pay. Pick up. No queue.",
   description: "Order campus printing from your phone and collect it when it is ready.",
   portalName: "Business Portal",

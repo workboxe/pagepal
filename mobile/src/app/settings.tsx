@@ -1,37 +1,55 @@
-import { brand } from "@shared/data";
-import { confirm } from "@/components/confirm";
-import { Button, Card, Screen, Section, Segmented, Toggle, Txt } from "@/components/ui";
-import { useStore } from "@/store";
-import { useTheme } from "@/theme";
+import { ShieldCheck } from "lucide-react-native";
+import { app } from "@/data/app";
+import { useAccount } from "@/data/store";
+import { Box, T } from "@/ui/base";
+import { Card, MenuRow, Toggle } from "@/ui/kit";
+import { Header, Screen } from "@/ui/screen";
+import { useToast } from "@/ui/toast";
+
+const preferences = [
+  { key: "notifyOrders", label: "Order updates", hint: "Acceptance, printing, ready for pickup, refunds" },
+  { key: "notifyPromos", label: "Student opportunities", hint: "Scholarships, internships and sponsored offers" },
+] as const;
+
+const Group = ({ children }: { children: string }) => <T c="mb-2 text-[12px] font-bold uppercase tracking-wide text-slate-400">{children}</T>;
 
 export default function Settings() {
-  const { state, dispatch } = useStore();
-  const { appearance, setAppearance } = useTheme();
-  const prefs = state.preferences;
-  const set = (patch: Partial<typeof prefs>) => dispatch({ type: "preference", patch });
+  const { user, dispatch } = useAccount();
+  const toast = useToast();
+  if (!user) return null;
+
   return (
-    <Screen back title="Settings">
-      <Section title="Appearance">
-        <Segmented value={appearance} onChange={setAppearance} options={[["system", "Device"], ["light", "Light"], ["dark", "Dark"]]} />
-      </Section>
-      <Section title="Notifications">
-        <Card style={{ gap: 20 }}>
-          <Toggle label="Order updates" hint="Alerts at the top of the screen" value={prefs.pushOrders} onChange={(pushOrders) => set({ pushOrders })} />
-          <Toggle label="Pickup reminders" value={prefs.pushReminders} onChange={(pushReminders) => set({ pushReminders })} />
-          <Toggle label="Email receipts" value={prefs.emailReceipts} onChange={(emailReceipts) => set({ emailReceipts })} />
-          <Toggle label="Sponsored opportunities" hint="Scholarships, internships and events" value={prefs.sponsored} onChange={(sponsored) => set({ sponsored })} />
+    <Screen header={<Header title="Settings" subtitle="Notifications, security and privacy" fallback="/profile" />}>
+      <Box c="mt-4">
+        <Group>Notifications</Group>
+        <Card c="overflow-hidden">
+          {preferences.map((item, i) => (
+            <Box key={item.key} c={`flex items-center justify-between gap-3 px-4 py-3.5 ${i ? "border-t border-border/60" : ""}`}>
+              <Box c="flex-1">
+                <T c="text-[12.5px] font-medium text-slate-700">{item.label}</T>
+                <T c="mt-0.5 text-[10.5px] text-slate-400">{item.hint}</T>
+              </Box>
+              <Toggle label={item.label} value={user[item.key]}
+                onChange={(value) => { dispatch({ type: "updateUser", changes: { [item.key]: value } }); toast("Preferences saved"); }} />
+            </Box>
+          ))}
         </Card>
-      </Section>
-      <Section title="Demo">
-        <Card style={{ gap: 20 }}>
-          <Toggle label="Shop responds by itself" hint="New orders move along on their own. Turn off to accept or reject them yourself." value={prefs.autoShop} onChange={(autoShop) => set({ autoShop })} />
-          <Button label="Reset demo data" variant="danger" onPress={() => confirm({
-            title: "Reset demo data", message: "Your orders on this device are replaced with the samples and you are signed out.",
-            cancel: "Keep", action: "Reset", destructive: true, onConfirm: () => dispatch({ type: "reset" }),
-          })} />
+      </Box>
+      <Box c="mt-5">
+        <Group>Security</Group>
+        <Card c="overflow-hidden">
+          <MenuRow to="/mfa" icon={ShieldCheck} label="Two-factor authentication" hint="Add a second step when signing in" />
+          <MenuRow to="/legal" label="Privacy and data" last />
         </Card>
-      </Section>
-      <Txt size={13} muted center>{brand.name} {brand.version}</Txt>
+      </Box>
+      <Card c="mt-5 p-4">
+        <T c="text-[12.5px] font-bold">Account</T>
+        <T c="mt-1 text-[11.5px] text-slate-500">{user.email}</T>
+        <T c="mt-1 text-[10.5px] leading-relaxed text-slate-400">
+          Documents are stored privately. Only you and the shop printing your order can open a file.
+        </T>
+      </Card>
+      <T c="mt-4 text-center text-[10px] text-slate-400">{app.name} version {app.version} · Prototype</T>
     </Screen>
   );
 }

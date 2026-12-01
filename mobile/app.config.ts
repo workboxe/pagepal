@@ -1,6 +1,6 @@
 import type { ExpoConfig } from "expo/config";
 import { brand } from "../shared/data.ts";
-import { palette } from "../shared/theme.ts";
+import { appColors } from "../shared/theme.ts";
 
 const config: ExpoConfig = {
   name: brand.name,
@@ -8,12 +8,12 @@ const config: ExpoConfig = {
   scheme: brand.slug,
   version: brand.version,
   orientation: "portrait",
-  userInterfaceStyle: "automatic",
+  userInterfaceStyle: "light",
   icon: "./assets/brand/icon.png",
   ios: { bundleIdentifier: brand.bundleId, supportsTablet: false },
   android: {
     package: brand.bundleId,
-    adaptiveIcon: { foregroundImage: "./assets/brand/adaptive.png", backgroundColor: palette.light.primary },
+    adaptiveIcon: { foregroundImage: "./assets/brand/adaptive.png", backgroundColor: appColors.primary },
   },
   web: { bundler: "metro", output: "single", favicon: "./assets/brand/icon.png" },
   plugins: [
@@ -26,8 +26,7 @@ const config: ExpoConfig = {
       {
         image: "./assets/brand/splash.png",
         imageWidth: 120,
-        backgroundColor: palette.light.background,
-        dark: { backgroundColor: palette.dark.background },
+        backgroundColor: appColors.background,
       },
     ],
   ],

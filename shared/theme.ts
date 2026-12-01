@@ -44,3 +44,16 @@ export const onboardingColors = [
   { background: "#F97316", text: "#FFFFFF" },
   { background: "#0F1729", text: "#FFFFFF" },
 ];
+
+// Colours of the student app.
+export const appColors = {
+  background: "#f8fafc",
+  foreground: "#0f1729",
+  card: "#ffffff",
+  primary: "#2463eb",
+  "primary-foreground": "#ffffff",
+  border: "#e1e7ef",
+  "muted-foreground": "#65758b",
+  destructive: "#dc2828",
+  backdrop: "#eef2f8",
+};

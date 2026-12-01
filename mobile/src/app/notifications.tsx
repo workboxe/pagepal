@@ -1,46 +1,61 @@
 import { router } from "expo-router";
-import { Pressable } from "react-native";
-import { CheckIcon } from "react-native-heroicons/outline";
-import { ago } from "@shared/format";
-import { noticesFor } from "@shared/store";
-import type { Notice } from "@shared/types";
-import { Empty } from "@/components/blocks";
-import { Group, IconButton, Row, Screen, Section, Txt } from "@/components/ui";
-import { useStore, useStudent } from "@/store";
-import { useTheme } from "@/theme";
+import { Bell, BellRing, CheckCheck, Megaphone, PackageCheck, Wallet } from "lucide-react-native";
+import { useEffect } from "react";
+import { ago } from "@/data/format";
+import { useAccount } from "@/data/store";
+import { Box, Icon, Press, T } from "@/ui/base";
+import { EmptyState, TextLink } from "@/ui/kit";
+import { Header, Screen } from "@/ui/screen";
+import { useToast } from "@/ui/toast";
+
+const icons = { order: PackageCheck, payment: Wallet, promo: Megaphone, system: BellRing };
 
 export default function Notifications() {
-  const { state, dispatch } = useStore();
-  const { student } = useStudent();
-  const { colors } = useTheme();
-  const list = noticesFor(state, "student", student.id);
-  const unread = list.filter((n) => !n.read);
-  const open = (n: Notice) => {
-    dispatch({ type: "readNotices", ids: [n.id] });
-    if (n.orderId) router.push(`/order/${n.orderId}`);
+  const { notices, dispatch } = useAccount();
+  const toast = useToast();
+  const unread = notices.some((n) => !n.read);
+
+  // Opening the list counts as reading it, after a moment to see what is new.
+  useEffect(() => {
+    if (!unread) return;
+    const timer = setTimeout(() => dispatch({ type: "readAll" }), 2500);
+    return () => clearTimeout(timer);
+  }, [unread, notices.length, dispatch]);
+
+  const readAll = () => {
+    dispatch({ type: "readAll" });
+    toast("All caught up");
   };
-  const group = (title: string, items: Notice[]) => !!items.length && (
-    <Section title={title}>
-      <Group>
-        {items.map((n) => (
-          <Pressable key={n.id} accessibilityRole="button" onPress={() => open(n)} style={({ pressed }) => ({ paddingVertical: 16, gap: 4, opacity: pressed ? 0.6 : 1 })}>
-            <Row style={{ justifyContent: "space-between" }}>
-              <Txt weight={n.read ? "medium" : "bold"} style={{ flex: 1 }}>{n.title}</Txt>
-              <Txt size={12} color={n.read ? colors.textMuted : colors.accent}>{ago(n.at)}</Txt>
-            </Row>
-            <Txt size={14} muted>{n.body}</Txt>
-          </Pressable>
-        ))}
-      </Group>
-    </Section>
-  );
+
   return (
-    <Screen back title="Notifications" center={!list.length} right={unread.length ? (
-      <IconButton label="Mark all as read" onPress={() => dispatch({ type: "readNotices", ids: unread.map((n) => n.id) })}><CheckIcon size={20} color={colors.text} /></IconButton>
-    ) : undefined}>
-      {group("New", unread)}
-      {group("Earlier", list.filter((n) => n.read))}
-      {!list.length && <Empty title="Nothing yet" art="notice" />}
+    <Screen header={
+      <Header title="Notifications" subtitle="Order updates and student offers" right={
+        <Press c="flex items-center gap-1 rounded-xl border border-border px-2.5 py-1.5" onPress={readAll}>
+          <Icon as={CheckCheck} c="h-3 w-3 text-slate-600" />
+          <T c="text-[10.5px] font-semibold text-slate-600">Read all</T>
+        </Press>
+      } />
+    }>
+      <Box c="mt-4 gap-2">
+        {notices.length === 0 && <EmptyState icon={Bell} title="Nothing yet" body="Order updates, payment receipts and pickup reminders will land here." />}
+        {notices.map((notice) => (
+          <Press key={notice.id} onPress={() => notice.orderId && router.push(`/orders/${notice.orderId}`)}
+            c={`flex w-full items-start gap-3 rounded-2xl border p-3.5 ${notice.read ? "border-border/70 bg-white" : "border-primary/25 bg-primary/3"}`}>
+            <Box c={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${notice.read ? "bg-slate-100" : "bg-primary/10"}`}>
+              <Icon as={icons[notice.type]} c={`h-4 w-4 ${notice.read ? "text-slate-500" : "text-primary"}`} />
+            </Box>
+            <Box c="min-w-0 flex-1">
+              <Box c="flex items-center gap-1.5">
+                <T c="truncate text-[12.5px] font-bold">{notice.title}</T>
+                {!notice.read && <Box c="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />}
+              </Box>
+              <T c="mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground">{notice.body}</T>
+              <T c="mt-1 text-[10px] text-slate-400">{ago(notice.createdAt)}</T>
+            </Box>
+          </Press>
+        ))}
+      </Box>
+      <Box c="mt-4 items-center"><TextLink label="Notification settings" onPress={() => router.push("/settings")} /></Box>
     </Screen>
   );
 }
