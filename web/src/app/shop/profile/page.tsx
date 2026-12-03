@@ -8,7 +8,7 @@ import { verification } from "@shared/labels";
 import { fromPrice } from "@shared/pricing";
 import { useStore } from "@/components/providers";
 import { useShop } from "@/components/shop";
-import { Card, Field, PageHeader, Rows, Status } from "@/components/ui";
+import { Card, Field, PageHeader, Rows, Status, Switch } from "@/components/ui";
 
 export default function Profile() {
   const { dispatch, toast } = useStore();
@@ -16,6 +16,8 @@ export default function Profile() {
   const [form, setForm] = useState({
     name: shop.name, ownerName: shop.ownerName, phone: shop.phone, email: shop.email,
     turnaroundMin: shop.turnaroundMin, location: shop.location, description: shop.description,
+    address: shop.address ?? "", pickupInstructions: shop.pickupInstructions ?? "",
+    equipment: shop.equipment ?? { mono: true, colour: true, finishing: true },
   });
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
   if (!areas.includes("settings")) return null;
@@ -42,6 +44,16 @@ export default function Profile() {
               <input type="number" required min={1} className="input" value={form.turnaroundMin || ""} onChange={(e) => set({ turnaroundMin: Number(e.target.value) })} />
             </Field>
           </div>
+          <Field label="Address"><input className="input" value={form.address} onChange={(e) => set({ address: e.target.value })} /></Field>
+          <Field label="Pickup instructions" hint="Shown to students when their order is ready">
+            <textarea className="textarea" rows={3} maxLength={300} value={form.pickupInstructions} onChange={(e) => set({ pickupInstructions: e.target.value })} />
+          </Field>
+          <div>
+            <p className="mb-2 text-sm font-medium">Equipment</p>
+            <Switch label="Mono laser printer" checked={form.equipment.mono} onChange={(v) => set({ equipment: { ...form.equipment, mono: v } })} />
+            <Switch label="Colour printer" checked={form.equipment.colour} onChange={(v) => set({ equipment: { ...form.equipment, colour: v } })} />
+            <Switch label="Binding and lamination" checked={form.equipment.finishing} onChange={(v) => set({ equipment: { ...form.equipment, finishing: v } })} />
+          </div>
           <Field label="Description" hint={`${form.description.length} of 600`}>
             <textarea className="textarea" rows={5} maxLength={600} value={form.description} onChange={(e) => set({ description: e.target.value })} />
           </Field>
@@ -57,7 +69,7 @@ export default function Profile() {
             </div>
           </Card>
           <Card title="Verification">
-            <Rows items={[["City", area.city], ["Status", <Status key="v" label={verification[shop.verification]} />]]} />
+            <Rows items={[["City", area.city], ["Campus", shop.campus ?? "Not set"], ["Status", <Status key="v" label={verification[shop.verification]} />]]} />
             <a className="btn btn-block mt-5" target="_blank" rel="noreferrer"
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.location}, ${area.city}`)}`}>Open in Maps</a>
           </Card>

@@ -9,7 +9,8 @@ const transitions: Record<OrderStatus, Partial<Record<OrderStatus, Actor[]>>> = 
     accepted: ["shop"], rejected: ["shop"], cancelled: ["student", "admin"],
   },
   accepted: { printing: ["shop"], cancelled: ["admin"] },
-  printing: { ready: ["shop"], cancelled: ["admin"] },
+  printing: { finishing: ["shop"], ready: ["shop"], cancelled: ["admin"] },
+  finishing: { ready: ["shop"], cancelled: ["admin"] },
   ready: { completed: ["shop"], cancelled: ["admin"] },
   rejected: { cancelled: ["student"] },
   completed: {},
@@ -25,14 +26,14 @@ export const shopActions: Partial<Record<OrderStatus, { to: OrderStatus; label: 
   printing: { to: "ready", label: "Mark ready" },
 };
 
-export const activeStatuses: OrderStatus[] = ["awaiting_payment", "submitted", "accepted", "printing", "ready"];
+export const activeStatuses: OrderStatus[] = ["awaiting_payment", "submitted", "accepted", "printing", "finishing", "ready"];
 // Orders that still need the student to do something stay in the active list.
 export const isOpen = (order: Order) => activeStatuses.includes(order.status) || order.status === "rejected";
 
-export const timeline: OrderStatus[] = ["submitted", "accepted", "printing", "ready", "completed"];
+export const timeline: OrderStatus[] = ["submitted", "accepted", "printing", "finishing", "ready", "completed"];
 
 export const progress: Record<OrderStatus, number> = {
-  awaiting_payment: 0.05, submitted: 0.2, accepted: 0.4, printing: 0.65,
+  awaiting_payment: 0.05, submitted: 0.2, accepted: 0.4, printing: 0.6, finishing: 0.75,
   ready: 0.9, completed: 1, rejected: 0.2, cancelled: 0,
 };
 
@@ -76,4 +77,33 @@ export const isActive = (shop: Shop, now = Date.now()) =>
 
 // A ready time exists only once the shop has accepted and given one.
 export const readyEstimate = (order: Order) =>
-  order.status === "accepted" || order.status === "printing" ? order.readyBy : undefined;
+  order.status === "accepted" || order.status === "printing" || order.status === "finishing" ? order.readyBy : undefined;
+
+// Orders can be accepted from the shop's opening time until the platform cutoff. After that they wait,
+// safely and without a countdown, for the next window.
+export const cutoffTime = "18:00";
+
+export type Acceptance =
+  | { state: "eligible"; note: string; deadline: number }
+  | { state: "scheduled"; note: string; opensAt: number };
+
+export function acceptance(shop: Shop, now: number): Acceptance {
+  const today = hoursOn(shop, now);
+  const clock = lagos(now).toISOString().slice(11, 16);
+  const close = today && today.close < cutoffTime ? today.close : cutoffTime;
+  if (today?.enabled && clock >= today.open && clock < close) {
+    const [h, m] = close.split(":").map(Number);
+    const midnight = Math.floor((now + 3_600_000) / day) * day - 3_600_000;
+    return { state: "eligible", note: `Acceptance is open until ${close}.`, deadline: midnight + (h * 60 + m) * 60_000 };
+  }
+  // Find the next day the shop opens.
+  for (let ahead = clock < (today?.open ?? "00:00") && today?.enabled ? 0 : 1; ahead < 8; ahead += 1) {
+    const at = now + ahead * day;
+    const hours = hoursOn(shop, at);
+    if (!hours?.enabled) continue;
+    const [h, m] = hours.open.split(":").map(Number);
+    const midnight = Math.floor((at + 3_600_000) / day) * day - 3_600_000;
+    return { state: "scheduled", note: `Opens ${ahead === 0 ? "today" : ahead === 1 ? "tomorrow" : weekdays[lagos(at).getUTCDay()]} ${hours.open}`, opensAt: midnight + (h * 60 + m) * 60_000 };
+  }
+  return { state: "scheduled", note: "No opening day is set", opensAt: now + day };
+}

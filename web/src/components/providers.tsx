@@ -25,7 +25,8 @@ const fresh = (): Saved => ({ data: buildSeed(Date.now(), false), sessions: {} }
 function load(): Saved {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKeys.state) ?? "null") as Saved | null;
-    return saved?.data?.orders ? saved : fresh();
+    // Older saved data lacks newer tables, so fill only what is missing from the seed.
+    return saved?.data?.orders ? { ...saved, data: { ...fresh().data, ...saved.data } } : fresh();
   } catch {
     return fresh();
   }

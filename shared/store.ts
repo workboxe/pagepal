@@ -5,7 +5,7 @@ import { canMove, isActive } from "./orders";
 import { activeFee, defaultConfig, missingOptions, quote } from "./pricing";
 import { buildSeed, defaultServices, weekHours } from "./seed";
 import type {
-  AdminUser, Announcement, BankAccount, Campaign, DocumentItem, Notice, Order, OrderStatus, PayMethod,
+  AdminUser, Announcement, BankAccount, Campaign, Campus, University, DocumentItem, Notice, Order, OrderStatus, PayMethod,
   PlatformConfig, Preferences, PrintConfig, Rep, Role, Service, Shop, Staff, State, Student, SupportCase,
   Verification, LedgerEntry,
 } from "./types";
@@ -35,9 +35,14 @@ export type Action =
   | { type: "tick" }
   | { type: "simulateOrder"; shopId: string }
   | { type: "updateShop"; shopId: string; patch: Partial<Shop> }
-  | { type: "saveService"; shopId: string; service: Service }
-  | { type: "deleteService"; shopId: string; serviceId: string }
-  | { type: "saveStaff"; staff: Staff }
+  | { type: "saveService"; shopId: string; service: Service; actor?: string }
+  | { type: "deleteService"; shopId: string; serviceId: string; actor?: string }
+  | { type: "saveStaff"; staff: Staff; actor?: string }
+  | { type: "assignOrder"; orderId: string; staffName: string; actor: string }
+  | { type: "setShopAccount"; shopId: string; account: NonNullable<Shop["account"]>; actor: string }
+  | { type: "saveUniversity"; university: University; actor: string }
+  | { type: "saveCampus"; campus: Campus; actor: string }
+  | { type: "publishAnnouncement"; id: string; actor: string }
   | { type: "saveBank"; bank: BankAccount }
   | { type: "withdraw"; shopId: string; amount: number }
   | { type: "settleWithdrawal"; id: string; ok: boolean; actor: string }
@@ -45,13 +50,13 @@ export type Action =
   | { type: "replyCase"; caseId: string; author: string; role: Role; text: string; internal?: boolean }
   | { type: "updateCase"; caseId: string; patch: Partial<SupportCase>; actor: string }
   | { type: "readNotices"; ids: string[] }
-  | { type: "setVerification"; shopId: string; value: Verification; actor: string; reason?: string }
+  | { type: "setVerification"; shopId: string; value: Verification; actor: string; reason?: string; notes?: string }
   | { type: "setStudentStatus"; id: string; status: Student["status"]; actor: string }
   | { type: "saveCampaign"; campaign: Campaign; actor: string }
   | { type: "publishFee"; first: number; additional: number; effectiveFrom: number; note: string; actor: string }
   | { type: "saveAdmin"; admin: AdminUser; actor: string }
   | { type: "saveRep"; rep: Rep; actor: string }
-  | { type: "announce"; announcement: Pick<Announcement, "title" | "message" | "audience" | "channel">; actor: string }
+  | { type: "announce"; announcement: Pick<Announcement, "title" | "message" | "audience" | "channel"> & Partial<Pick<Announcement, "publishAt" | "expiresAt">>; actor: string }
   | { type: "saveConfig"; config: PlatformConfig; actor: string };
 
 const upsert = <T extends { id: string }>(list: T[], item: T) =>
@@ -95,6 +100,7 @@ function studentMessage(order: Order) {
   switch (order.status) {
     case "accepted": return `The shop accepted your order.${order.readyBy ? ` Ready by about ${dateTime(order.readyBy)}.` : ""}`;
     case "printing": return "Your documents are printing.";
+    case "finishing": return "Your documents are being finished.";
     case "ready": return "Your order is ready for pickup.";
     case "completed": return "Your order has been collected.";
     case "rejected": return `${money(order.quote.total)} is back in your wallet. Choose another shop.`;
@@ -317,14 +323,50 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
       return { ...state, shops: patchById(state.shops, action.shopId, action.patch) };
     case "saveService": {
       const shop = shopOf(state, action.shopId);
-      return { ...state, shops: patchById(state.shops, shop.id, { services: upsert(shop.services, action.service) }) };
+      const before = shop.services.find((s) => s.id === action.service.id);
+      const result = { ...state, shops: patchById(state.shops, shop.id, { services: upsert(shop.services, action.service) }) };
+      const detail = !before ? `Added at ${money(action.service.price)}`
+        : before.price !== action.service.price ? `${money(before.price)} to ${money(action.service.price)}`
+        : before.available !== action.service.available ? (action.service.available ? "Switched on" : "Switched off") : "Details updated";
+      const kind = before && before.price !== action.service.price ? "Price change" : "Service change";
+      return { ...result, audit: [{ id: uid("au"), at: now, actor: action.actor ?? shop.ownerName, action: kind,
+        target: action.service.name, detail, shopId: shop.id }, ...state.audit] };
     }
     case "deleteService": {
       const shop = shopOf(state, action.shopId);
-      return { ...state, shops: patchById(state.shops, shop.id, { services: shop.services.filter((s) => s.id !== action.serviceId) }) };
+      const gone = shop.services.find((s) => s.id === action.serviceId);
+      return { ...state, shops: patchById(state.shops, shop.id, { services: shop.services.filter((s) => s.id !== action.serviceId) }),
+        audit: [{ id: uid("au"), at: now, actor: action.actor ?? shop.ownerName, action: "Service removed", target: gone?.name ?? "Service", shopId: shop.id }, ...state.audit] };
     }
-    case "saveStaff":
-      return { ...state, staff: upsert(state.staff, action.staff) };
+    case "saveStaff": {
+      const known = state.staff.some((s) => s.id === action.staff.id);
+      return { ...state, staff: upsert(state.staff, action.staff),
+        audit: [{ id: uid("au"), at: now, actor: action.actor ?? "Shop owner", action: known ? "Staff access changed" : "Staff invited",
+          target: action.staff.name, detail: `${action.staff.role}, ${action.staff.status}`, shopId: action.staff.shopId }, ...state.audit] };
+    }
+    case "assignOrder": {
+      const order = state.orders.find((o) => o.id === action.orderId);
+      if (!order) return state;
+      return { ...state, orders: patchById(state.orders, order.id, { assignedTo: action.staffName || undefined }),
+        audit: [{ id: uid("au"), at: now, actor: action.actor, action: "Job assigned", target: order.code, detail: action.staffName || "Unassigned", shopId: order.shopId }, ...state.audit] };
+    }
+    case "setShopAccount": {
+      const shop = shopOf(state, action.shopId);
+      return audit({ ...state, shops: patchById(state.shops, shop.id, { account: action.account, intake: action.account === "active" ? shop.intake : "closed" }) },
+        action.actor, action.account === "suspended" ? "Suspended print shop" : action.account === "active" ? "Reactivated print shop" : "Deactivated print shop", shop.name, now);
+    }
+    case "saveUniversity":
+      return audit({ ...state, universities: upsert(state.universities, action.university) }, action.actor, "Saved university", action.university.name, now, action.university.status);
+    case "saveCampus":
+      return audit({ ...state, campuses: upsert(state.campuses, action.campus) }, action.actor, "Saved campus", action.campus.name, now, action.campus.status);
+    case "publishAnnouncement": {
+      const item = state.announcements.find((a) => a.id === action.id);
+      if (!item) return state;
+      let result: State = { ...state, announcements: patchById(state.announcements, item.id, { status: "published", publishAt: now, at: now }) };
+      if (item.audience !== "shops") result = notify(result, { audience: "student", title: item.title, body: item.message }, now);
+      if (item.audience !== "students") result = notify(result, { audience: "shop", title: item.title, body: item.message }, now);
+      return audit(result, action.actor, "Published announcement", item.title, now);
+    }
     case "saveBank":
       return { ...state, banks: [...state.banks.filter((b) => b.shopId !== action.bank.shopId), action.bank] };
     case "withdraw": {
@@ -368,10 +410,11 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
       const shop = shopOf(state, action.shopId);
       const approved = action.value === "approved";
       let result: State = { ...state, shops: patchById(state.shops, shop.id, {
-        verification: action.value, intake: approved ? "accepting" : "closed",
+        verification: action.value, intake: approved ? "accepting" : "closed", reviewedBy: action.actor,
+        account: approved ? "active" : shop.account, reviewNotes: action.notes ?? action.reason ?? shop.reviewNotes,
       }) };
       result = notify(result, { audience: "shop", targetId: shop.id, title: "Verification update",
-        body: approved ? "Your shop is approved." : (action.reason ?? "Your verification status changed.") }, now);
+        body: approved ? "Your shop is approved." : action.value === "needs_info" ? (action.reason ?? "We need more information to finish your review.") : (action.reason ?? "Your verification status changed.") }, now);
       return audit(result, action.actor, `Set verification to ${action.value.replace("_", " ")}`, shop.name, now, action.reason);
     }
     case "setStudentStatus": {
@@ -394,13 +437,16 @@ export function reduce(state: State, action: Action, now = Date.now()): State {
     case "announce": {
       const { audience, title, message } = action.announcement;
       const reach = (audience !== "shops" ? state.students.length : 0) + (audience !== "students" ? state.shops.length : 0);
-      let result: State = { ...state, announcements: [{ ...action.announcement, id: uid("an"), at: now, reach }, ...state.announcements] };
+      const later = !!action.announcement.publishAt && action.announcement.publishAt > now;
+      let result: State = { ...state, announcements: [{ ...action.announcement, id: uid("an"), at: now, reach: later ? 0 : reach,
+        status: later ? "scheduled" as const : "published" as const, publishAt: action.announcement.publishAt ?? now }, ...state.announcements] };
+      if (later) return audit(result, action.actor, "Scheduled announcement", title, now);
       if (audience !== "shops") result = notify(result, { audience: "student", title, body: message }, now);
       if (audience !== "students") result = notify(result, { audience: "shop", title, body: message }, now);
       return audit(result, action.actor, "Published announcement", title, now);
     }
     case "saveConfig":
-      return audit({ ...state, config: action.config }, action.actor, "Updated configuration", "Platform", now);
+      return audit({ ...state, config: { ...action.config, updatedBy: action.actor, updatedAt: now } }, action.actor, "Updated configuration", "Platform", now);
   }
 }
 
@@ -409,7 +455,7 @@ export function shopBalance(state: State, shopId: string) {
   const orders = state.orders.filter((o) => o.shopId === shopId && o.payment === "paid");
   const sum = (list: Order[]) => list.reduce((total, o) => total + o.quote.printing, 0);
   const earned = sum(orders.filter((o) => o.status === "completed"));
-  const pending = sum(orders.filter((o) => ["accepted", "printing", "ready"].includes(o.status)));
+  const pending = sum(orders.filter((o) => ["accepted", "printing", "finishing", "ready"].includes(o.status)));
   const withdrawals = state.withdrawals.filter((w) => w.shopId === shopId && w.status !== "failed");
   const total = (status: "paid" | "processing") =>
     withdrawals.filter((w) => w.status === status).reduce((n, w) => n + w.amount, 0);

@@ -29,6 +29,19 @@ export const brand = {
 // The pilot serves one campus. Only the city is used, to point map searches the right way.
 export const area = { city: "Owerri" };
 
+// The pilot university and its campus areas. The admin console lists these under Universities.
+export const school = {
+  name: "Pilot University",
+  shortName: "PU",
+  type: "Federal" as const,
+  state: "Imo",
+  campuses: [
+    { id: "cp1", name: "SOPS area", shortName: "SOPS", address: "SOPS Complex and the library road" },
+    { id: "cp2", name: "SEET area", shortName: "SEET", address: "SEET Complex and the student union building" },
+    { id: "cp3", name: "SMAT area", shortName: "SMAT", address: "SMAT Building and Eziobodo gate" },
+  ],
+};
+
 // Virtual account provider shown in the student wallet. No integration is wired yet.
 export const walletProvider = {
   name: "Squad",

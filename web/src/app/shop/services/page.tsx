@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { money, naira, uid } from "@shared/format";
+import { dateTime, money, naira, uid } from "@shared/format";
 import type { Service } from "@shared/types";
 import { useStore } from "@/components/providers";
 import { useShop } from "@/components/shop";
@@ -13,16 +13,19 @@ const blank = (): Service => ({ id: uid("sv"), name: "", category: "document", u
 
 export default function Services() {
   const { dispatch, toast } = useStore();
-  const { shop } = useShop();
+  const [history, setHistory] = useState(false);
+  const { shop, member } = useShop();
+  const { state } = useStore();
   const [editing, setEditing] = useState<Service | null>(null);
   const [removing, setRemoving] = useState<Service | null>(null);
   const [preview, setPreview] = useState(false);
-  const save = (service: Service) => dispatch({ type: "saveService", shopId: shop.id, service });
+  const save = (service: Service) => dispatch({ type: "saveService", shopId: shop.id, service, actor: member.name });
   const previous = editing && shop.services.find((s) => s.id === editing.id);
 
   return (
     <>
       <PageHeader title="Services and pricing">
+        <button className="btn" onClick={() => setHistory(true)}>Price history</button>
         <button className="btn" onClick={() => setPreview(true)}>Student view</button>
         <button className="btn btn-primary" onClick={() => setEditing(blank())}>Add service</button>
       </PageHeader>
@@ -82,6 +85,20 @@ export default function Services() {
       </Modal>
       <Confirm open={!!removing} title="Delete service" body={removing?.name} action="Delete" danger onClose={() => setRemoving(null)}
         onConfirm={() => removing && dispatch({ type: "deleteService", shopId: shop.id, serviceId: removing.id })} />
+      <Card title="Minimum charge">
+        <Field label="Minimum order charge in naira" hint="Orders below this amount are charged this much. Use 0 for none.">
+          <input type="number" min={0} className="input max-w-48" value={(shop.minimumCharge ?? 0) / 100}
+            onChange={(e) => dispatch({ type: "updateShop", shopId: shop.id, patch: { minimumCharge: naira(Number(e.target.value)) } })} />
+        </Field>
+      </Card>
+      <Modal open={history} title="Price change history" onClose={() => setHistory(false)}>
+        <ul className="space-y-3 text-sm">
+          {state.audit.filter((a) => a.shopId === shop.id && /service|price/i.test(a.action)).map((a) => (
+            <li key={a.id} className="flex justify-between gap-4"><span><span className="font-medium">{a.target}</span> {a.detail}</span><span className="text-muted">{a.actor}, {dateTime(a.at)}</span></li>
+          ))}
+          {!state.audit.some((a) => a.shopId === shop.id && /service|price/i.test(a.action)) && <li className="text-muted">No price changes yet</li>}
+        </ul>
+      </Modal>
       <Modal open={preview} title="How students see your prices" onClose={() => setPreview(false)}>
         <div className="inner mx-auto max-w-xs space-y-4 border border-base-300 p-5">
           <p className="text-lg font-semibold">{shop.name}</p>

@@ -1,4 +1,4 @@
-import { demo, walletProvider } from "./data";
+import { demo, school, walletProvider } from "./data";
 import { naira, uid } from "./format";
 import { defaultConfig, quote } from "./pricing";
 import type {
@@ -38,6 +38,9 @@ export function defaultServices(bw: number, colour: number): Service[] {
   ];
 }
 
+// A shop belongs to the campus area named in its location.
+const campusOf = (location: string) => school.campuses.find((c) => location.includes(c.shortName))?.shortName ?? school.campuses[0].shortName;
+
 export function buildSeed(now: number, autoShop: boolean): State {
   const shop = (
     id: string, name: string, ownerName: string, email: string, location: string,
@@ -46,7 +49,12 @@ export function buildSeed(now: number, autoShop: boolean): State {
     id, name, ownerName, email, phone: "+234 801 000 0000", location, distanceKm: 0.5,
     rating: 4.7, reviews: 120, turnaroundMin: 20, intake: "accepting", verification: "approved",
     description: "Fast, careful printing for coursework, projects and handouts.",
-    joinedAt: now - 90 * day, services: defaultServices(bw, colour), hours: weekHours(), specialHours: [], ...extra,
+    joinedAt: now - 90 * day, services: defaultServices(bw, colour), hours: weekHours(), specialHours: [],
+    university: school.name, campus: campusOf(location), account: "active", address: `${location}, ${school.name}`,
+    pickupInstructions: "Collect at the counter and show your pickup code.",
+    equipment: { mono: true, colour: true, finishing: true }, minimumCharge: 0, acceptanceMins: 15,
+    documents: [{ name: "Business registration", status: "verified" }, { name: "Proof of address", status: "verified" }],
+    reviewedBy: "Zainab Bello", ...extra,
   });
 
   const shops: Shop[] = [
@@ -57,9 +65,9 @@ export function buildSeed(now: number, autoShop: boolean): State {
     shop("s3", "Lectern Prints", "Bisi Alao", "desk@lectern.example.com", "University Library, ground floor",
       { distanceKm: 1.4, rating: 4.9, reviews: 96, turnaroundMin: 20, intake: "closed" }, 35, 150),
     shop("s4", "Gate House Copies", "Yusuf Danladi", "team@gatehouse.example.com", "Back Gate, Eziobodo",
-      { verification: "pending", reviews: 0, rating: 0, joinedAt: now - day }, 30, 140),
+      { verification: "pending", reviews: 0, rating: 0, joinedAt: now - day, documents: [{ name: "Business registration", status: "pending" }, { name: "Proof of address", status: "pending" }], reviewedBy: undefined }, 30, 140),
     shop("s5", "Faculty Print Point", "Amaka Obi", "point@facultyprint.example.com", "SMAT Building",
-      { verification: "under_review", reviews: 0, rating: 0, joinedAt: now - 3 * day }, 28, 125),
+      { verification: "under_review", reviews: 0, rating: 0, joinedAt: now - 3 * day, documents: [{ name: "Business registration", status: "verified" }, { name: "Proof of address", status: "pending" }], reviewedBy: undefined }, 28, 125),
     shop("s6", "Owerri Ink Studio", "Ifeanyi Okeke", "ink@owerristudio.example.com", "SEET Complex",
       { distanceKm: 0.6, rating: 4.5, reviews: 61 }, 30, 120),
   ];
@@ -67,6 +75,8 @@ export function buildSeed(now: number, autoShop: boolean): State {
   const student = (id: string, name: string, username: string, email = `${username}@student.example.com`): Student => ({
     id, name, username, email, phone: "+234 802 000 0000", matric: `2403${id.slice(2).padStart(5, "0")}`,
     joinedAt: now - 60 * day, status: "active",
+    level: `${100 + (Number(id.slice(2)) % 5) * 100}L`, department: ["Computer Science", "Pharmacy", "Mechanical Engineering"][Number(id.slice(2)) % 3],
+    campus: school.campuses[Number(id.slice(2)) % 3].shortName,
   });
   const students = [
     student("st1", "Ada Obi", "adaobi", demo.studentEmail),
@@ -179,21 +189,24 @@ export function buildSeed(now: number, autoShop: boolean): State {
     banks: [{ shopId: "s1", bank: "Sample Bank", number: "0000000000", holder: "Quad Prints" }],
     withdrawals: [{ id: "w1", shopId: "s1", amount: naira(2500), at: now - 7 * day, status: "paid" }],
     campaigns: [
-      { id: "a1", title: "Undergraduate research grant", sponsor: "Campus Research Fund", category: "Scholarship", body: "Applications close at the end of the month.", status: "active", impressions: 1840, clicks: 132 },
-      { id: "a2", title: "Design internship", sponsor: "Studio North", category: "Internship", body: "Three month paid placement for students.", status: "paused", impressions: 920, clicks: 41 },
+      { id: "a1", title: "Undergraduate research grant", sponsor: "Campus Research Fund", category: "Scholarship", body: "Applications close at the end of the month.", status: "active", impressions: 1840, clicks: 132, destinationUrl: "https://example.com/grant", startDate: "2026-11-01", endDate: "2026-12-31" },
+      { id: "a2", title: "Design internship", sponsor: "Studio North", category: "Internship", body: "Three month paid placement for students.", status: "paused", impressions: 920, clicks: 41, destinationUrl: "https://example.com/internship", startDate: "2026-11-10", endDate: "2027-01-15" },
+      { id: "a3", title: "Campus hackathon", sponsor: "Tech Hub", category: "Hackathon", body: "A weekend build event with prizes.", status: "pending", impressions: 0, clicks: 0, destinationUrl: "https://example.com/hack", startDate: "2026-12-10", endDate: "2026-12-20" },
     ],
     admins: [
       { id: "ad1", name: "Zainab Bello", email: demo.adminEmail, role: "super", status: "active", lastLogin: now - hour },
       { id: "ad2", name: "David Okon", email: "finance@example.com", role: "finance", status: "active", lastLogin: now - day },
       { id: "ad3", name: "Ruth Afolabi", email: "verify@example.com", role: "verification", status: "active", lastLogin: now - 2 * day },
       { id: "ad4", name: "Peter Eke", email: "support.agent@example.com", role: "support", status: "disabled" },
+      { id: "ad5", name: "Amina Yusuf", email: "growth@example.com", role: "marketing", status: "invited" },
     ],
     reps: [
-      { id: "r1", name: "Daniel Ojo", email: "daniel@example.com", area: "SOPS and SMAT", status: "active" },
-      { id: "r2", name: "Blessing Uche", email: "blessing@example.com", area: "SEET and Eziobodo", status: "active" },
+      { id: "r1", name: "Daniel Ojo", email: "daniel@example.com", area: "SOPS and SMAT", status: "active", phone: "+234 803 000 0001", campus: "SOPS", referrals: 48, shopsOnboarded: 3, joinedAt: now - 70 * day },
+      { id: "r2", name: "Blessing Uche", email: "blessing@example.com", area: "SEET and Eziobodo", status: "active", phone: "+234 803 000 0002", campus: "SEET", referrals: 31, shopsOnboarded: 2, joinedAt: now - 50 * day },
+      { id: "r3", name: "Emeka Obi", email: "emeka@example.com", area: "SMAT", status: "pending", phone: "+234 803 000 0003", campus: "SMAT", referrals: 0, shopsOnboarded: 0, joinedAt: now - day },
     ],
     announcements: [
-      { id: "an1", title: "Exam week hours", message: "Some shops are opening later this week.", audience: "students", channel: "push", at: now - 2 * day, reach: 640 },
+      { id: "an1", title: "Exam week hours", message: "Some shops are opening later this week.", audience: "students", channel: "push", at: now - 2 * day, reach: 640, status: "published", publishAt: now - 2 * day },
     ],
     audit: [
       { id: "au1", at: now - 5 * day, actor: "Zainab Bello", action: "Published fee version 1", target: "Platform fee" },
@@ -204,6 +217,19 @@ export function buildSeed(now: number, autoShop: boolean): State {
     config: {
       maintenance: false, bannerEnabled: false, bannerText: "Printing may be slower during exam week.",
       forceUpdate: false, minVersion: "1.0.0", maxUploadMb: 25, retentionDays: 30,
+      serviceFeePercent: 2.5, acceptanceWindowMins: 15, autoCancelMins: 45, fileTypes: ["pdf", "docx", "pptx", "jpg", "png"],
+      paymentMethods: ["card", "bank transfer", "wallet"], pushEnabled: true, emailEnabled: true,
+      maintenanceMessage: "We are making improvements and will be back shortly.",
     },
+    universities: [
+      { id: "un1", name: school.name, shortName: school.shortName, type: school.type, state: school.state, status: "live",
+        notes: "Pilot campus. Shops are verified before students see them." },
+      { id: "un2", name: "Expansion University A", shortName: "EUA", type: "State", state: "Abia", status: "onboarding", notes: "Shops are being verified." },
+      { id: "un3", name: "Expansion University B", shortName: "EUB", type: "Private", state: "Rivers", status: "planned" },
+    ],
+    campuses: school.campuses.map((c, i) => ({
+      id: c.id, universityId: "un1", name: c.name, shortName: c.shortName, state: school.state, address: c.address,
+      repName: ["Daniel Ojo", "Blessing Uche", "Emeka Obi"][i], status: "active" as const,
+    })),
   };
 }

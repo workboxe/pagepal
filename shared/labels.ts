@@ -8,6 +8,7 @@ export const orderStatus: Record<OrderStatus, Label> = {
   submitted: { text: "Waiting for shop", tone: "warning" },
   accepted: { text: "Accepted", tone: "info" },
   printing: { text: "Printing", tone: "info" },
+  finishing: { text: "Finishing", tone: "info" },
   ready: { text: "Ready for pickup", tone: "success" },
   completed: { text: "Collected", tone: "neutral" },
   rejected: { text: "Rejected", tone: "danger" },
@@ -37,6 +38,7 @@ export const ledgerKind: Record<LedgerKind, string> = {
 export const verification: Record<Verification, Label> = {
   pending: { text: "Pending", tone: "warning" },
   under_review: { text: "Under review", tone: "info" },
+  needs_info: { text: "Needs information", tone: "warning" },
   approved: { text: "Approved", tone: "success" },
   rejected: { text: "Rejected", tone: "danger" },
   suspended: { text: "Suspended", tone: "danger" },
@@ -77,6 +79,7 @@ export const adminRole: Record<AdminRole, string> = {
   finance: "Finance",
   verification: "Verification",
   support: "Support",
+  marketing: "Marketing",
 };
 
 export const supportCategories = [
@@ -85,5 +88,5 @@ export const supportCategories = [
 ];
 
 export const rejectReasons = [
-  "Printer unavailable", "Material unavailable", "Too busy", "Problem with the document", "Other",
+  "Equipment unavailable", "Service unavailable", "Capacity exceeded", "Document issue", "Shop closure", "Other",
 ];

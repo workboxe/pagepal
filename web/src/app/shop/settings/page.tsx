@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { staffRole } from "@shared/labels";
+import { cutoffTime } from "@shared/orders";
 import { AppearanceCard } from "@/components/appearance";
 import { useStore } from "@/components/providers";
 import { useShop } from "@/components/shop";
-import { Card, Confirm, PageHeader, Rows, Switch } from "@/components/ui";
+import { Card, Confirm, Field, PageHeader, Rows, Switch } from "@/components/ui";
 
 export default function Settings() {
   const { state, dispatch, toast } = useStore();
@@ -25,6 +26,21 @@ export default function Settings() {
           <Switch label="Order alerts" hint="New orders and cancellations" checked={prefs.pushOrders} onChange={(v) => set({ pushOrders: v })} />
           <Switch label="Acceptance reminders" hint="A nudge before an order times out" checked={prefs.pushReminders} onChange={(v) => set({ pushReminders: v })} />
           <Switch label="Email summaries" checked={prefs.emailReceipts} onChange={(v) => set({ emailReceipts: v })} />
+        </Card>
+        <Card title="Order rules">
+          <Rows items={[["Acceptance cutoff", `${cutoffTime} each day`], ["Response window", `${shop.acceptanceMins ?? state.config.acceptanceWindowMins ?? 30} minutes`], ["Usual turnaround", `${shop.turnaroundMin} minutes`]]} />
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Response window in minutes">
+              <input type="number" min={5} className="input" value={shop.acceptanceMins ?? 30}
+                onChange={(e) => dispatch({ type: "updateShop", shopId: shop.id, patch: { acceptanceMins: Number(e.target.value) } })} />
+            </Field>
+            <Field label="Minimum charge">
+              <input type="number" min={0} className="input" value={(shop.minimumCharge ?? 0) / 100}
+                onChange={(e) => dispatch({ type: "updateShop", shopId: shop.id, patch: { minimumCharge: Math.round(Number(e.target.value) * 100) } })} />
+            </Field>
+          </div>
+          <Switch label="Enforce the acceptance window" hint="Block accepting orders outside the window" checked={!!shop.enforceWindow}
+            onChange={(v) => dispatch({ type: "updateShop", shopId: shop.id, patch: { enforceWindow: v } })} />
         </Card>
         <Card title="Demo data">
           <p className="mb-4 text-sm text-muted">Everything you do is saved in this browser. Reset to start again.</p>

@@ -7,7 +7,7 @@ import { readyEstimate } from "@shared/orders";
 import { studentById } from "@shared/store";
 import { Breakdown, Documents, Timeline } from "@/components/order";
 import { useStore } from "@/components/providers";
-import { OrderActions, useShop } from "@/components/shop";
+import { AssignSelect, OrderActions, StageSelect, useShop } from "@/components/shop";
 import { Card, Empty, PageHeader, Rows, Status } from "@/components/ui";
 import Link from "next/link";
 
@@ -40,6 +40,22 @@ export default function OrderDetail() {
           <Card title="Student">
             <Rows items={[["Name", student?.name], ["Username", `@${student?.username}`], ["Matric number", student?.matric || "Not set"], ["Phone", student?.phone || "Not set"]]} />
           </Card>
+          {["accepted", "printing", "finishing"].includes(order.status) && (
+            <Card title="Job control">
+              <div className="space-y-3">
+                <div><p className="mb-1 text-sm text-muted">Assigned staff</p><AssignSelect order={order} /></div>
+                <div><p className="mb-1 text-sm text-muted">Move to</p><StageSelect order={order} /></div>
+              </div>
+            </Card>
+          )}
+          {order.assignedTo && !["accepted", "printing", "finishing"].includes(order.status) && (
+            <Card title="Assigned staff"><p className="text-sm">{order.assignedTo}</p></Card>
+          )}
+          {["ready", "completed"].includes(order.status) && (
+            <Card title="Pickup code"><p className="text-2xl font-semibold tracking-widest">{order.pickupCode}</p>
+              <p className="text-sm text-muted">{order.status === "completed" ? "Verified at handover" : "Check this code with the student at handover"}</p></Card>
+          )}
+          {order.rejectNote && <Card title="Rejection note"><p className="text-sm">{order.rejectNote}</p></Card>}
           <Timeline order={order} />
         </div>
       </div>

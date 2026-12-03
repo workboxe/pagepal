@@ -4,14 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  BanknotesIcon, BuildingStorefrontIcon, ChartBarIcon, ChatBubbleLeftRightIcon, ShieldCheckIcon, ClipboardDocumentListIcon,
+  AcademicCapIcon, AdjustmentsHorizontalIcon, BanknotesIcon, BuildingStorefrontIcon, ChartBarIcon, ShoppingBagIcon, ChatBubbleLeftRightIcon, ShieldCheckIcon, ClipboardDocumentListIcon,
   Cog6ToothIcon, MegaphoneIcon, QueueListIcon, ReceiptPercentIcon, SparklesIcon, Squares2X2Icon, UserGroupIcon,
   UserIcon, UsersIcon,
 } from "@heroicons/react/24/outline";
 import { noticesFor } from "@shared/store";
 import { LiveNotice } from "@/components/notices";
 import type { AdminRole } from "@shared/types";
-import { useAdmin } from "@/components/admin";
+import { ScopeProvider, useAdmin } from "@/components/admin";
 import { useStore } from "@/components/providers";
 import { SearchBox, Shell, type NavGroup } from "@/components/shell";
 import { Empty } from "@/components/ui";
@@ -19,7 +19,8 @@ import { Empty } from "@/components/ui";
 // Sections limited to some roles. Super admins see everything.
 const limited: Record<string, AdminRole[]> = {
   payments: ["finance"], fees: ["finance"], verification: ["verification", "operations"],
-  sponsored: ["operations"], announcements: ["operations"], team: [], audit: ["operations", "finance"],
+  sponsored: ["operations", "marketing"], announcements: ["operations", "marketing"], team: [], audit: ["operations", "finance"],
+  configuration: [], universities: ["operations"], marketplace: ["operations"],
 };
 
 function Search() {
@@ -57,22 +58,25 @@ function Frame({ children }: { children: React.ReactNode }) {
   const { state, dispatch } = useStore();
   const { admin, role } = useAdmin();
   const section = usePathname().split("/")[2] ?? "";
+  const [campus, setCampus] = useState("all");
   const allowed = (key: string) => admin.role === "super" || !limited[key] || limited[key].includes(admin.role);
   const reviews = state.shops.filter((s) => ["pending", "under_review"].includes(s.verification)).length;
   const cases = state.cases.filter((c) => !["resolved", "closed"].includes(c.status)).length;
   const all: NavGroup[] = [
     { items: [{ href: "/admin", label: "Dashboard", icon: Squares2X2Icon }] },
     { title: "Marketplace", items: [
+      { href: "/admin/marketplace", label: "Marketplace", icon: ShoppingBagIcon },
       { href: "/admin/shops", label: "Print shops", icon: BuildingStorefrontIcon },
       { href: "/admin/verification", label: "Verification", icon: ShieldCheckIcon, count: reviews },
       { href: "/admin/orders", label: "Orders", icon: QueueListIcon },
       { href: "/admin/students", label: "Students", icon: UserGroupIcon },
+      { href: "/admin/universities", label: "Universities and campuses", icon: AcademicCapIcon },
       { href: "/admin/reps", label: "Campus representatives", icon: UserIcon },
     ] },
     { title: "Operations", items: [
       { href: "/admin/support", label: "Support and disputes", icon: ChatBubbleLeftRightIcon, count: cases },
       { href: "/admin/announcements", label: "Announcements", icon: MegaphoneIcon },
-      { href: "/admin/sponsored", label: "Sponsored content", icon: SparklesIcon },
+      { href: "/admin/sponsored", label: "Advertising", icon: SparklesIcon },
     ] },
     { title: "Business", items: [
       { href: "/admin/payments", label: "Payments", icon: BanknotesIcon },
@@ -82,17 +86,26 @@ function Frame({ children }: { children: React.ReactNode }) {
     { title: "Platform", items: [
       { href: "/admin/team", label: "Team and roles", icon: UsersIcon },
       { href: "/admin/audit", label: "Audit log", icon: ClipboardDocumentListIcon },
+      { href: "/admin/configuration", label: "Configuration", icon: AdjustmentsHorizontalIcon },
       { href: "/admin/settings", label: "Settings", icon: Cog6ToothIcon },
     ] },
   ];
   const groups = all.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.href.split("/")[2] ?? "")) })).filter((g) => g.items.length);
   return (
+    <ScopeProvider value={{ campus, setCampus }}>
     <Shell root="/admin" groups={groups} user={{ name: admin.name, detail: role }} search={<Search />}
+      actions={
+        <select className="select select-sm" aria-label="Campus" value={campus} onChange={(e) => setCampus(e.target.value)}>
+          <option value="all">All campuses</option>
+          {state.campuses.filter((c) => c.status !== "inactive").map((c) => <option key={c.id} value={c.shortName}>{c.name}</option>)}
+        </select>
+      }
       unread={noticesFor(state, "admin").filter((n) => !n.read).length} onSignOut={() => dispatch({ type: "signOut" })}>
       <LiveNotice notices={noticesFor(state, "admin")} href="/admin/notifications" />
       {state.config.maintenance && <div role="status" className="inner bg-warning/15 px-5 py-3 text-sm font-medium">Maintenance mode is on. Students cannot place orders.</div>}
       {allowed(section) ? children : <div className="surface"><Empty title="Your role does not include this page" art="wait" /></div>}
     </Shell>
+    </ScopeProvider>
   );
 }
 

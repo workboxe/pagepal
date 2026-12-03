@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { ago, date, money } from "@shared/format";
 import { useStore } from "@/components/providers";
-import { useOrderColumns, useShop } from "@/components/shop";
-import { Bars, Card, DataTable, PageHeader, Stats, Tabs } from "@/components/ui";
+import { useOrderColumns, useShop, WindowBadge } from "@/components/shop";
+import { Bars, Card, DataTable, PageHeader, Rows, Stats, Tabs } from "@/components/ui";
 import { byDay, printSales, startOfDay } from "@/lib/stats";
+import { cutoffTime } from "@shared/orders";
 import { shopBalance } from "@shared/store";
 import type { OrderStatus } from "@shared/types";
 
@@ -32,7 +33,7 @@ export default function Overview() {
       </PageHeader>
       <Stats items={[
         { label: "New orders", value: list("submitted").length, hint: oldest(list("submitted")), href: "/shop/new" },
-        { label: "In progress", value: list("accepted", "printing").length, href: "/shop/queue" },
+        { label: "In print queue", value: list("accepted", "printing", "finishing").length, href: "/shop/queue" },
         { label: "Ready for pickup", value: list("ready").length, hint: oldest(list("ready")), href: "/shop/pickup" },
         { label: "Completed today", value: today.filter((o) => o.status === "completed").length },
         ...(areas.includes("money") ? [
@@ -40,6 +41,23 @@ export default function Overview() {
           { label: "Pending earnings", value: money(shopBalance(state, shop.id).pending), href: "/shop/finance" },
         ] : []),
       ]} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card title="Acceptance window"><WindowBadge /><p className="mt-3 text-sm text-muted">Orders can be accepted until {cutoffTime} each day.</p></Card>
+        <Card title="Equipment availability">
+          <Rows items={[
+            ["Mono laser printer", (shop.equipment?.mono ?? true) ? "Available" : "Unavailable"],
+            ["Colour printer", (shop.equipment?.colour ?? true) ? "Available" : "Unavailable"],
+            ["Binding and lamination", (shop.equipment?.finishing ?? true) ? "Available" : "Unavailable"],
+          ]} />
+        </Card>
+        <Card title="Today's performance">
+          <Rows items={[
+            ["Orders today", today.length],
+            ["Completed", today.filter((o) => o.status === "completed").length],
+            ["Rejection rate", `${today.length ? Math.round((today.filter((o) => o.status === "rejected").length / today.length) * 100) : 0}%`],
+          ]} />
+        </Card>
+      </div>
       {areas.includes("orders") ? (
         <>
           <div className="space-y-4">

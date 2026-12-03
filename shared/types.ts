@@ -1,19 +1,31 @@
 export type Role = "student" | "shop" | "admin";
 export type StaffRole = "owner" | "manager" | "operator" | "counter";
-export type AdminRole = "super" | "operations" | "finance" | "verification" | "support";
+export type AdminRole = "super" | "operations" | "finance" | "verification" | "support" | "marketing";
 
 export type OrderStatus =
-  | "awaiting_payment" | "submitted" | "accepted" | "printing" | "ready"
+  | "awaiting_payment" | "submitted" | "accepted" | "printing" | "finishing" | "ready"
   | "completed" | "rejected" | "cancelled";
 // "reserved" is held in the wallet until the shop decides, and "released" went back to it.
 export type PaymentStatus = "unpaid" | "pending" | "reserved" | "paid" | "released" | "failed" | "refunded";
 export type Intake = "accepting" | "paused" | "closed";
-export type Verification = "pending" | "under_review" | "approved" | "rejected" | "suspended";
+export type Verification = "pending" | "under_review" | "needs_info" | "approved" | "rejected" | "suspended";
 
 export type Student = {
   id: string; name: string; email: string; username: string;
   phone: string; matric: string; joinedAt: number; status: "active" | "suspended";
+  level?: string; department?: string; campus?: string;
 };
+
+export type University = {
+  id: string; name: string; shortName: string; type: "Federal" | "State" | "Private"; state: string;
+  status: "live" | "onboarding" | "planned" | "paused"; notes?: string;
+};
+export type Campus = {
+  id: string; universityId: string; name: string; shortName: string; state: string; address: string;
+  repName: string; status: "active" | "inactive" | "planned";
+};
+export type ShopDocument = { name: string; status: "verified" | "pending" | "rejected" };
+export type Equipment = { mono: boolean; colour: boolean; finishing: boolean };
 
 export type RateKey =
   | "bw_a4" | "colour_a4" | "bw_a3" | "colour_a3"
@@ -34,6 +46,10 @@ export type Shop = {
   location: string; distanceKm: number; rating: number; reviews: number;
   turnaroundMin: number; intake: Intake; verification: Verification; description: string;
   joinedAt: number; services: Service[]; hours: DayHours[]; specialHours: SpecialHours[];
+  // Added for the admin and shop consoles. Every one is optional so saved data still loads.
+  campus?: string; university?: string; account?: "active" | "inactive" | "suspended"; address?: string;
+  reviewNotes?: string; reviewedBy?: string; documents?: ShopDocument[]; pickupInstructions?: string;
+  equipment?: Equipment; minimumCharge?: number; acceptanceMins?: number; enforceWindow?: boolean;
 };
 
 export type PrintConfig = {
@@ -74,6 +90,8 @@ export type Order = {
   // The completion time the shop gave when it accepted.
   readyBy?: number;
   reason?: string; collectedBy?: string; rating?: number; auto?: boolean;
+  // Console fields: who is working the job, a note from the shop, and a rush job.
+  assignedTo?: string; rejectNote?: string; priority?: boolean; disputed?: boolean;
 };
 
 export type CaseStatus = "open" | "in_progress" | "awaiting" | "escalated" | "resolved" | "closed";
@@ -92,29 +110,44 @@ export type Notice = {
 
 export type Staff = {
   id: string; shopId: string; name: string; email: string; role: StaffRole;
-  status: "active" | "invited" | "revoked";
+  status: "active" | "invited" | "revoked"; permissions?: string[];
 };
 
 export type BankAccount = { shopId: string; bank: string; number: string; holder: string };
 export type Withdrawal = { id: string; shopId: string; amount: number; at: number; status: "processing" | "paid" | "failed" };
 
+export type CampaignStatus = "active" | "paused" | "draft" | "pending" | "ended" | "rejected";
 export type Campaign = {
   id: string; title: string; sponsor: string; category: string; body: string;
-  status: "active" | "paused" | "draft"; impressions: number; clicks: number;
+  status: CampaignStatus; impressions: number; clicks: number;
+  destinationUrl?: string; startDate?: string; endDate?: string; campus?: string;
 };
 
 export type FeeRule = { version: number; effectiveFrom: number; first: number; additional: number; note: string };
-export type AdminUser = { id: string; name: string; email: string; role: AdminRole; status: "active" | "disabled"; lastLogin?: number };
-export type Rep = { id: string; name: string; email: string; area: string; status: "active" | "suspended" };
-export type Announcement = {
-  id: string; title: string; message: string; audience: "students" | "shops" | "everyone";
-  channel: "push" | "email" | "banner"; at: number; reach: number;
+export type AdminUser = {
+  id: string; name: string; email: string; role: AdminRole; status: "active" | "disabled" | "invited"; lastLogin?: number;
 };
-export type AuditEvent = { id: string; at: number; actor: string; action: string; target: string; detail?: string };
+export type Rep = {
+  id: string; name: string; email: string; area: string; status: "active" | "suspended" | "pending";
+  phone?: string; campus?: string; notes?: string; referrals?: number; shopsOnboarded?: number; joinedAt?: number;
+};
+export type AnnouncementAudience = "students" | "shops" | "everyone" | "universities" | "campuses" | "employees" | "reps";
+export type Announcement = {
+  id: string; title: string; message: string; audience: AnnouncementAudience;
+  channel: "push" | "email" | "banner" | "in_app"; at: number; reach: number;
+  status?: "published" | "scheduled" | "expired"; publishAt?: number; expiresAt?: number;
+};
+export type AuditEvent = {
+  id: string; at: number; actor: string; action: string; target: string; detail?: string; shopId?: string; role?: string;
+};
 
 export type PlatformConfig = {
   maintenance: boolean; bannerEnabled: boolean; bannerText: string; forceUpdate: boolean;
   minVersion: string; maxUploadMb: number; retentionDays: number;
+  // Order rules, upload rules and channels, edited on the configuration page.
+  serviceFeePercent?: number; acceptanceWindowMins?: number; autoCancelMins?: number;
+  fileTypes?: string[]; paymentMethods?: string[]; pushEnabled?: boolean; emailEnabled?: boolean;
+  maintenanceMessage?: string; updatedBy?: string; updatedAt?: number;
 };
 
 export type Session = { role: Role; userId: string; email: string };
@@ -132,4 +165,5 @@ export type State = {
   notices: Notice[]; staff: Staff[]; banks: BankAccount[]; withdrawals: Withdrawal[];
   campaigns: Campaign[]; fees: FeeRule[]; admins: AdminUser[]; reps: Rep[];
   announcements: Announcement[]; wallets: Wallet[]; ledger: LedgerEntry[]; audit: AuditEvent[]; config: PlatformConfig;
+  universities: University[]; campuses: Campus[];
 };
