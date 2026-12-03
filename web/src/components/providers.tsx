@@ -26,7 +26,13 @@ function load(): Saved {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKeys.state) ?? "null") as Saved | null;
     // Older saved data lacks newer tables, so fill only what is missing from the seed.
-    return saved?.data?.orders ? { ...saved, data: { ...fresh().data, ...saved.data } } : fresh();
+    if (!saved?.data?.orders) return fresh();
+    const base = fresh().data;
+    const data = { ...base, ...saved.data };
+    // Records saved before the console fields existed get them from the matching seed record.
+    const fill = <T extends { id: string }>(list: T[], seeds: T[]) =>
+      list.map((item) => ({ ...seeds.find((s) => s.id === item.id), ...item }));
+    return { ...saved, data: { ...data, shops: fill(data.shops, base.shops), students: fill(data.students, base.students) } };
   } catch {
     return fresh();
   }

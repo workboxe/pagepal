@@ -51,6 +51,30 @@ export function OtpStep({ email, onVerify, onBack }: { email: string; onVerify: 
   );
 }
 
+// Second step for admins: a six digit code from the authenticator app.
+export function MfaStep({ onVerify, onBack }: { onVerify: () => void; onBack: () => void }) {
+  const [code, setCode] = useState(demo.otp);
+  const [error, setError] = useState("");
+  return (
+    <form className="space-y-6" onSubmit={(e) => {
+      e.preventDefault();
+      if (code !== demo.otp) return setError(`That code is not right. The demo code is ${demo.otp}.`);
+      onVerify();
+    }}>
+      <div className="space-y-2 text-center">
+        <h1 className="text-2xl font-semibold">Two step verification</h1>
+        <p className="text-muted">Enter the code from your authenticator app. The demo code is filled in for you.</p>
+      </div>
+      <input className="input input-lg text-center text-2xl tracking-[0.5em]" inputMode="numeric" maxLength={6}
+        aria-label="Authenticator code" value={code} autoFocus
+        onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setError(""); }} />
+      {error && <p className="text-sm text-error" role="alert">{error}</p>}
+      <button className="btn btn-primary btn-lg btn-block">Verify</button>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>Back</button>
+    </form>
+  );
+}
+
 export function EmailField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <Field label="Email">

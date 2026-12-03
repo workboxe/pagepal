@@ -15,6 +15,7 @@ import { ScopeProvider, useAdmin } from "@/components/admin";
 import { useStore } from "@/components/providers";
 import { SearchBox, Shell, type NavGroup } from "@/components/shell";
 import { Empty } from "@/components/ui";
+import { CommandPalette } from "@/components/palette";
 
 // Sections limited to some roles. Super admins see everything.
 const limited: Record<string, AdminRole[]> = {
@@ -36,7 +37,7 @@ function Search() {
   ];
   return (
     <div className="relative">
-      <SearchBox placeholder="Search shops, students, orders" value={query} onChange={setQuery}
+      <SearchBox placeholder="Search shops, students, orders (Ctrl K)" value={query} onChange={setQuery}
         onSubmit={() => { if (results[0]) { router.push(results[0].href); setQuery(""); } }} />
       {q.length >= 2 && (
         <ul className="surface absolute z-40 mt-2 w-full max-w-sm p-2">
@@ -101,6 +102,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         </select>
       }
       unread={noticesFor(state, "admin").filter((n) => !n.read).length} onSignOut={() => dispatch({ type: "signOut" })}>
+      <CommandPalette groups={groups} />
       <LiveNotice notices={noticesFor(state, "admin")} href="/admin/notifications" />
       {state.config.maintenance && <div role="status" className="inner bg-warning/15 px-5 py-3 text-sm font-medium">Maintenance mode is on. Students cannot place orders.</div>}
       {allowed(section) ? children : <div className="surface"><Empty title="Your role does not include this page" art="wait" /></div>}
