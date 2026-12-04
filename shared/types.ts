@@ -145,7 +145,7 @@ export type PlatformConfig = {
   maintenance: boolean; bannerEnabled: boolean; bannerText: string; forceUpdate: boolean;
   minVersion: string; maxUploadMb: number; retentionDays: number;
   // Order rules, upload rules and channels, edited on the configuration page.
-  serviceFeePercent?: number; acceptanceWindowMins?: number; autoCancelMins?: number;
+  acceptanceWindowMins?: number; autoCancelMins?: number;
   fileTypes?: string[]; paymentMethods?: string[]; pushEnabled?: boolean; emailEnabled?: boolean;
   maintenanceMessage?: string; updatedBy?: string; updatedAt?: number;
 };

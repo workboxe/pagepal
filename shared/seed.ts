@@ -217,7 +217,7 @@ export function buildSeed(now: number, autoShop: boolean): State {
     config: {
       maintenance: false, bannerEnabled: false, bannerText: "Printing may be slower during exam week.",
       forceUpdate: false, minVersion: "1.0.0", maxUploadMb: 25, retentionDays: 30,
-      serviceFeePercent: 2.5, acceptanceWindowMins: 15, autoCancelMins: 45, fileTypes: ["pdf", "docx", "pptx", "jpg", "png"],
+      acceptanceWindowMins: 15, autoCancelMins: 45, fileTypes: ["pdf", "docx", "pptx", "jpg", "png"],
       paymentMethods: ["card", "bank transfer", "wallet"], pushEnabled: true, emailEnabled: true,
       maintenanceMessage: "We are making improvements and will be back shortly.",
     },

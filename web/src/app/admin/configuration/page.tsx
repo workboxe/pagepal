@@ -42,8 +42,7 @@ export default function Configuration() {
       <p className="text-sm text-muted">Fees, upload rules, order windows and maintenance. Every change is audited with your name.</p>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Platform fees">
-          <p className="-mt-3 mb-4 text-sm text-muted">The per document fee is published below. The service fee is charged on top of printing.</p>
-          {number("serviceFeePercent", "Service fee (%)")}
+          <p className="-mt-3 mb-4 text-sm text-muted">The platform fee is a fixed amount per uploaded document: the first upload and each additional upload. It is never a percentage of the order.</p>
           <p className="mt-3 text-xs text-muted">{state.config.updatedBy ? `Last updated by ${state.config.updatedBy}, ${dateTime(state.config.updatedAt ?? 0)}` : "Not changed yet"}</p>
         </Card>
         <Card title="Uploads">
