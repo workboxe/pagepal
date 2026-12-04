@@ -34,7 +34,7 @@ export type Config = {
 export type QuoteItem = { key: string; label: string; detail: string; amount: number };
 export type Quote = {
   color: Config["color"]; copies: number; printedPages: number; items: QuoteItem[];
-  subtotal: number; fee: number; total: number;
+  subtotal: number; fee: number; uploads?: number; total: number;
 };
 
 export type Draft = {

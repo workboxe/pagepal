@@ -28,7 +28,7 @@ A campus print-ordering product, piloting at one school. A student sends or scan
 | Layout | Intro, sign-in and hero content centred. Search with a single filter button, choices in a sheet or dialog | You, 30 November |
 | Theme | Follows the device until the user picks Light or Dark in settings | You |
 | App details | Declared once in `shared/data.ts` | You |
-| Fees | ₦100 first document, ₦50 each one after, no commission on shops | PRD for documents 1 to 3; the 4th onward is my assumption, please confirm |
+| Fees | ₦100 first document, ₦50 each one after, no commission on shops | Confirmed in the business model document: 100 first upload plus 50 per additional upload, with the 2.5% fee discontinued |
 | Payment | Prepaid, by wallet or card/transfer. No pay on pickup | PRD |
 | Colours | Blue for structure, deep orange for the main action | PRD. The orange is darker than the PRD's `#F97316` so white text stays readable |
 | Pickup | Username first, QR or code also accepted | PRD |

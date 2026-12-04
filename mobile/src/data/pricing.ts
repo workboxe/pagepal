@@ -6,8 +6,11 @@ export const defaultConfig: Config = {
   binding: "none", lamination: false, stapling: false,
 };
 
-const feeRate = 0.025;
-const feeCap = 150;
+// The platform fee is a fixed amount per uploaded document, never a share of the order value.
+// The first document costs 100 and each one after costs 50. Pages and copies do not change it.
+const firstUploadFee = 100;
+const extraUploadFee = 50;
+export const platformFee = (documents: number) => (documents < 1 ? 0 : firstUploadFee + (documents - 1) * extraUploadFee);
 
 export const priceOf = (shop: Shop, key: ServiceKey) => shop.services.find((s) => s.key === key)?.price;
 export const priceFrom = (shop: Shop) => priceOf(shop, "print_bw") ?? 0;
@@ -59,8 +62,8 @@ export function quote(shop: Shop, documents: Draft["documents"], config: Config)
     if (wanted && price !== undefined) items.push({ key, label, detail: copyText, amount: price * copies });
   }
   const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
-  const fee = Math.min(feeCap, Math.round(subtotal * feeRate));
-  return { color, copies, printedPages, items, subtotal, fee, total: subtotal + fee };
+  const fee = platformFee(documents.length);
+  return { color, copies, printedPages, items, subtotal, fee, uploads: documents.length, total: subtotal + fee };
 }
 
 export const finishing = (config: Config) =>

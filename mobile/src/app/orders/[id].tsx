@@ -3,7 +3,7 @@ import * as Sharing from "expo-sharing";
 import { Check, CircleX, Clock, FileText, LifeBuoy, MapPin, ReceiptText, Store } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Linking, Platform } from "react-native";
-import { date, money, time } from "@/data/format";
+import { date, money, plural, time } from "@/data/format";
 import { finishing } from "@/data/pricing";
 import { closed, progress, statuses, waiting } from "@/data/status";
 import { useAccount } from "@/data/store";
@@ -175,7 +175,7 @@ export default function OrderDetails() {
         <Title>Payment</Title>
         <Box c="mt-2 gap-1.5">
           {order.quote.items.map((item) => <Line key={item.key} label={item.label} value={money(item.amount)} />)}
-          <Line label="Platform fee" value={money(order.quote.fee)} />
+          <Line label={order.quote.uploads ? `Platform fee (${plural(order.quote.uploads, "document")})` : "Platform fee"} value={money(order.quote.fee)} />
           <Box c="border-t border-border pt-2"><Line label="Total paid" value={money(order.quote.total)} c="text-[12.5px]" strong /></Box>
         </Box>
         <T c="mt-2 text-[10.5px] text-slate-400">

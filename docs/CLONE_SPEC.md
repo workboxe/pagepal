@@ -26,7 +26,7 @@ print/documents, print/shops, print/configure, print/review, print/payment, prin
   Picking a shop clears the config.
 - Defaults: black and white, 1 copy, single sided, A4, portrait, all pages, no finishing.
 - Price: pages in range (all pages when blank or invalid) x copies x per page price; binding, lamination
-  and stapling per copy; platform fee 2.5% rounded, capped at 150. Copies 1 to 200. Instructions 500 characters.
+  and stapling per copy; platform fee is fixed per uploaded document (100 for the first, 50 for each one after), never a percentage. Copies 1 to 200. Instructions 500 characters.
 - Shop open: Lagos time within open and close on its open days.
 - Wallet: new students get a 2,500 welcome credit. Available = balance minus reserved. Paying reserves.
   Acceptance turns the reservation into a payment. Cancel (only while queued or awaiting) and decline release it.

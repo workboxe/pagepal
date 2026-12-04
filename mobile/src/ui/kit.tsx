@@ -2,7 +2,7 @@
 import { router } from "expo-router";
 import { ArrowRight, Check, ChevronRight, MapPin, Search, Star, type LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, Modal, Pressable, ScrollView, type TextInputProps } from "react-native";
-import { money } from "@/data/format";
+import { money, plural } from "@/data/format";
 import { priceFrom } from "@/data/pricing";
 import { statuses } from "@/data/status";
 import type { OrderStatus, Quote, Shop } from "@/data/types";
@@ -224,7 +224,7 @@ export function PriceBreakdown({ quote, compact }: { quote: Quote; compact?: boo
         </Box>
       ))}
       <Box c="border-t border-dashed border-border pt-2.5"><Line label="Subtotal" value={money(quote.subtotal)} c="text-[12px]" /></Box>
-      <Line label="Platform fee" value={money(quote.fee)} c="text-[12px]" />
+      <Line label={quote.uploads ? `Platform fee (${plural(quote.uploads, "document")})` : "Platform fee"} value={money(quote.fee)} c="text-[12px]" />
       <Box c="flex items-center justify-between border-t border-border pt-2.5">
         <T c="text-[13px] font-bold">Total</T>
         <T c="text-[15px] font-extrabold">{money(quote.total)}</T>
