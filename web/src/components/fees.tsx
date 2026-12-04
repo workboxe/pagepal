@@ -5,9 +5,9 @@ import { date, money, naira } from "@shared/format";
 import { activeFee, platformFee } from "@shared/pricing";
 import { useAdmin } from "@/components/admin";
 import { useStore } from "@/components/providers";
-import { Card, DataTable, Field, PageHeader, Rows, Status } from "@/components/ui";
+import { Card, DataTable, Field, Rows, Status } from "@/components/ui";
 
-export default function Fees() {
+export function FeeManager() {
   const { state, dispatch, toast } = useStore();
   const { actor } = useAdmin();
   const current = activeFee(state.fees);
@@ -16,7 +16,6 @@ export default function Fees() {
   const draft = { ...current, first: naira(Number(form.first)), additional: naira(Number(form.additional)) };
   return (
     <>
-      <PageHeader title="Platform fees" />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <Card title="Current fee per order">
           <Rows items={[1, 2, 3, 4, 5].map((n) => [`${n} ${n === 1 ? "document" : "documents"}`, money(platformFee(n, current))])} />

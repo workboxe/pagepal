@@ -28,7 +28,7 @@ function load(): Saved {
     // Older saved data lacks newer tables, so fill only what is missing from the seed.
     if (!saved?.data?.orders) return fresh();
     const base = fresh().data;
-    const data = { ...base, ...saved.data };
+    const data = { ...base, ...saved.data, config: { ...base.config, ...saved.data.config } };
     // Records saved before the console fields existed get them from the matching seed record.
     const fill = <T extends { id: string }>(list: T[], seeds: T[]) =>
       list.map((item) => ({ ...seeds.find((s) => s.id === item.id), ...item }));

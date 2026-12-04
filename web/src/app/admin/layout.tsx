@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   AcademicCapIcon, AdjustmentsHorizontalIcon, BanknotesIcon, BuildingStorefrontIcon, ChartBarIcon, ShoppingBagIcon, ChatBubbleLeftRightIcon, ShieldCheckIcon, ClipboardDocumentListIcon,
-  Cog6ToothIcon, MegaphoneIcon, QueueListIcon, ReceiptPercentIcon, SparklesIcon, Squares2X2Icon, UserGroupIcon,
+  Cog6ToothIcon, MegaphoneIcon, QueueListIcon, SparklesIcon, Squares2X2Icon, UserGroupIcon,
   UserIcon, UsersIcon,
 } from "@heroicons/react/24/outline";
 import { noticesFor } from "@shared/store";
@@ -19,9 +19,9 @@ import { CommandPalette } from "@/components/palette";
 
 // Sections limited to some roles. Super admins see everything.
 const limited: Record<string, AdminRole[]> = {
-  payments: ["finance"], fees: ["finance"], verification: ["verification", "operations"],
+  payments: ["finance"], verification: ["verification", "operations"],
   sponsored: ["operations", "marketing"], announcements: ["operations", "marketing"], team: [], audit: ["operations", "finance"],
-  configuration: [], universities: ["operations"], marketplace: ["operations"],
+  configuration: ["finance"], universities: ["operations"], marketplace: ["operations"],
 };
 
 function Search() {
@@ -81,7 +81,6 @@ function Frame({ children }: { children: React.ReactNode }) {
     ] },
     { title: "Business", items: [
       { href: "/admin/payments", label: "Payments", icon: BanknotesIcon },
-      { href: "/admin/fees", label: "Platform fees", icon: ReceiptPercentIcon },
       { href: "/admin/analytics", label: "Analytics", icon: ChartBarIcon },
     ] },
     { title: "Platform", items: [

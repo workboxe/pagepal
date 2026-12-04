@@ -7,7 +7,7 @@ import { orderStatus } from "@shared/labels";
 import { useAdmin, useAdminOrderColumns, useScope } from "@/components/admin";
 import { useStore } from "@/components/providers";
 import { Bars, Card, DataTable, Meters, PageHeader, Stats, Tabs } from "@/components/ui";
-import { byDay, tally } from "@/lib/stats";
+import { byDay, startOfDay, tally } from "@/lib/stats";
 
 export default function Dashboard() {
   const { state, dispatch, toast } = useStore();
@@ -18,6 +18,8 @@ export default function Dashboard() {
   const since = Date.now() - Number(days) * 86_400_000;
   const inCampus = (shopId: string) => campus === "all" || state.shops.find((s) => s.id === shopId)?.campus === campus;
   const orders = state.orders.filter((o) => o.createdAt >= since && inCampus(o.shopId)).sort((a, b) => b.createdAt - a.createdAt);
+  const shops = state.shops.filter((s) => campus === "all" || s.campus === campus);
+  const everyOrder = state.orders.filter((o) => inCampus(o.shopId));
   const paid = orders.filter((o) => o.payment === "paid");
   const waiting = state.shops.filter((s) => (s.verification === "pending" || s.verification === "under_review") && (campus === "all" || s.campus === campus));
   const openCases = state.cases.filter((c) => !c.assignee && !["resolved", "closed"].includes(c.status));
@@ -29,11 +31,14 @@ export default function Dashboard() {
         <Tabs value={days} onChange={setDays} items={[{ id: "7", label: "7 days" }, { id: "30", label: "30 days" }]} />
       </PageHeader>
       <Stats items={[
+        { label: "Students", value: state.students.filter((s) => campus === "all" || s.campus === campus).length, href: "/admin/students" },
+        { label: "Print shops", value: shops.length, hint: `${shops.filter((s) => s.verification === "approved").length} active`, href: "/admin/shops" },
+        { label: "Total orders", value: everyOrder.length, href: "/admin/orders" },
+        { label: "Orders today", value: everyOrder.filter((o) => o.createdAt >= startOfDay()).length, href: "/admin/orders" },
+        { label: "Disputes and cases", value: state.cases.filter((c) => !["resolved", "closed"].includes(c.status)).length, hint: `${openCases.length} unassigned`, href: "/admin/support" },
         { label: "Fulfilled orders", value: orders.filter((o) => o.status === "completed").length, href: "/admin/orders" },
         { label: "Transaction value", value: money(value(orders)), href: "/admin/payments" },
-        { label: "Platform fees", value: money(paid.reduce((n, o) => n + o.quote.platformFee, 0)), href: "/admin/fees" },
-        { label: "Active shops", value: state.shops.filter((s) => s.verification === "approved").length, href: "/admin/shops" },
-        { label: "Students", value: state.students.length, href: "/admin/students" },
+        { label: "Platform fees", value: money(paid.reduce((n, o) => n + o.quote.platformFee, 0)), href: "/admin/configuration" },
         { label: "Awaiting verification", value: state.shops.filter((s) => ["pending", "under_review", "needs_info"].includes(s.verification)).length, href: "/admin/verification" },
       ]} />
       <p className="-mt-2 flex items-center gap-2 text-sm text-muted"><span className="size-2 rounded-full bg-success" />All systems operational, {campus === "all" ? "all campuses" : campus}</p>
